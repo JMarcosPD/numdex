@@ -1,6 +1,7 @@
 /* aba.css — modo minimizado: a concha vira uma pílula na borda esquerda da tela.
-   Sequência (aba.js troca data-fase; o CSS anima):
-     min-desliza -> min-espreme -> (pílula)      restaurar: res-estica -> res-desliza
+   Fases (aba.js troca data-fase; o CSS anima):
+     minimizar: min-vai (desliza + esprema, sobrepostos) -> (pílula)
+     restaurar: res-vem (estica + desliza, sobrepostos)
 
    As animações usam variáveis que o JS calcula para cada caso:
      --tx / --ty  quanto a concha precisa andar até a pílula
@@ -33,36 +34,54 @@
 
 /* ---------- Minimizar ---------- */
 
-.dex[data-fase="min-desliza"] { animation: min-desliza 700ms ease-in forwards; }
-.dex[data-fase="min-espreme"] { animation: min-espreme 380ms ease-in-out forwards; }
+/* Por que `translate`, `rotate` e `scale` separados (e não um `transform` só)?
+   - Cada um vira uma animação própria, com sua curva e seu atraso. Assim o esprema começa
+     um pouco ANTES de a concha encostar na borda, e o movimento nunca para no meio.
+   - Dentro de um único @keyframes com vários passos, a curva (ease-in etc.) é reaplicada
+     a CADA trecho: a concha desacelerava a zero no passo de 35% e arrancava de novo, o
+     que parecia um tranco. Com um trecho só por propriedade não há esse problema.
+   O navegador junta os três na ordem translate -> rotate -> scale (a mesma de antes). */
 
-/* Desliza com uma leve inclinação no meio do caminho e endireita ao encostar */
-@keyframes min-desliza {
-  from { transform: translate(0, 0) rotate(0deg); }
-  35%  { transform: translate(calc(var(--tx) * 0.3), calc(var(--ty) * 0.3)) rotate(-6deg); }
-  to   { transform: translate(var(--tx), var(--ty)) rotate(0deg); }
+.dex[data-fase="min-vai"] {
+  animation:
+    min-anda 650ms cubic-bezier(.45, 0, .2, 1) both,
+    min-inclina 650ms ease-in-out both,
+    min-espreme 380ms cubic-bezier(.4, 0, .2, 1) 420ms both;   /* começa em 420 ms, termina em 800 ms */
+}
+
+@keyframes min-anda {
+  to { translate: var(--tx) var(--ty); }
+}
+
+/* Leve inclinação no começo do caminho; endireita ao encostar */
+@keyframes min-inclina {
+  40% { rotate: -6deg; }
+  to  { rotate: 0deg; }
 }
 
 /* Por que scale(--sx, --sy)? A concha toda (300x500) é "espremida" até 14x70, sem trocar
    de elemento: parece que ela mesma virou a pílula. */
 @keyframes min-espreme {
-  from { transform: translate(var(--tx), var(--ty)) scale(1, 1); }
-  to   { transform: translate(var(--tx), var(--ty)) scale(var(--sx), var(--sy)); }
+  to { scale: var(--sx) var(--sy); }
 }
 
-/* ---------- Restaurar (o caminho inverso, com overshoot no fim) ---------- */
+/* ---------- Restaurar (o caminho inverso, com um leve overshoot no fim) ---------- */
 
-.dex[data-fase="res-estica"] { animation: res-estica 380ms ease-out forwards; }
-.dex[data-fase="res-desliza"] { animation: res-desliza 700ms cubic-bezier(.3, 1.4, .5, 1) forwards; }
+.dex[data-fase="res-vem"] {
+  animation:
+    res-estica 380ms cubic-bezier(.2, .7, .3, 1) both,
+    res-anda 800ms cubic-bezier(.4, 0, .2, 1.25) 250ms both;   /* começa em 250 ms, termina em 1050 ms */
+}
 
 @keyframes res-estica {
-  from { transform: translate(var(--tx), var(--ty)) scale(var(--sx), var(--sy)); }
-  to   { transform: translate(var(--tx), var(--ty)) scale(1, 1); }
+  from { scale: var(--sx) var(--sy); }
+  to   { scale: 1 1; }
 }
 
-@keyframes res-desliza {
-  from { transform: translate(var(--tx), var(--ty)); }
-  to   { transform: translate(0, 0); }
+/* O 1.25 na curva faz a concha passar um pouquinho do destino e voltar (overshoot) */
+@keyframes res-anda {
+  from { translate: var(--tx) var(--ty); }
+  to   { translate: 0 0; }
 }
 
 /* ---------- A pílula ---------- */

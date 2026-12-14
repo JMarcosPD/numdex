@@ -74,6 +74,41 @@ export async function definirRetangulo(x, y, largura, altura) {
   return a.mover_e_redimensionar(x, y, largura, altura);
 }
 
+/**
+ * Igual a definirRetangulo, mas chama `ajustar()` NO MESMO QUADRO em que a página passa a
+ * enxergar o novo tamanho da janela.
+ *
+ * Por que isso importa? Quando a janela do SO muda de tamanho/posição, as coordenadas do que
+ * está dentro dela (a concha, a pílula) deixam de valer. Se o JS só corrigir isso "depois que
+ * o tamanho chegou" (polling), a tela mostra 2 ou 3 quadros com tudo no lugar errado (um piscar).
+ * O evento `resize` roda ANTES de o navegador desenhar o quadro, então o que `ajustar` mudar
+ * já aparece certo no primeiro quadro com o tamanho novo.
+ */
+export async function definirRetanguloAjustando(x, y, largura, altura, ajustar) {
+  const a = api();
+  if (!a) {
+    ajustar();
+    return definirRetangulo(x, y, largura, altura);
+  }
+
+  let feito = false;
+  const rodar = () => {
+    if (feito) return;
+    feito = true;
+    window.removeEventListener("resize", aoRedimensionar);
+    ajustar();
+  };
+  const aoRedimensionar = () => {
+    if (Math.abs(window.innerWidth - largura) <= 2 && Math.abs(window.innerHeight - altura) <= 2) rodar();
+  };
+  window.addEventListener("resize", aoRedimensionar);
+
+  const nova = await a.mover_e_redimensionar(x, y, largura, altura);
+  await esperarTamanho(largura, altura);
+  rodar();   // rede de segurança: se o tamanho não mudou, não haverá evento `resize`
+  return nova;
+}
+
 export async function mover(x, y) {
   const a = api();
   if (a) await a.mover(x, y);

@@ -3,9 +3,10 @@
 // Sequência de minimizar (a concha já está fechada):
 //   1. a janela do SO vira um "PALCO": cresce até cobrir o caminho inteiro da concha
 //      (a área extra é transparente e a concha continua exatamente no mesmo lugar da tela)
-//   2. a concha DESLIZA até a borda esquerda, com uma leve inclinação
-//   3. ao encostar, ela SE ESPREME até ficar do tamanho da pílula
-//   4. a pílula (um <button>) assume o lugar e a janela encolhe até o tamanho da aba
+//   2. a concha DESLIZA até a borda esquerda, com uma leve inclinação; um pouco antes de
+//      encostar ela já começa a SE ESPREMER até ficar do tamanho da pílula
+//      (é UMA animação contínua: deslize e esprema se sobrepõem, sem parar no meio)
+//   3. a pílula (um <button>) assume o lugar e a janela encolhe até o tamanho da aba
 // Restaurar é o caminho inverso, com "overshoot" no fim.
 //
 // Por que o palco? A janela do SO é um retângulo e não acompanha o CSS: se a concha
@@ -26,7 +27,7 @@ const CONCHA = { largura: 300, altura: 500, margem: 30 };   // faces de 300x500,
 const JANELA_FECHADA = { largura: 360, altura: 560 };
 const PILULA = { largura: 14, altura: 70 };
 const LARGURA_ABA_EXPANDIDA = 172;                           // janela da aba com a "ilha" aberta
-const T_ANIM = { desliza: 700, espreme: 380, estica: 380 };  // combinam com aba.css
+const T_ANIM = { vai: 800, vem: 1050 };                      // combinam com aba.css (atraso + duração)
 
 const limitar = (valor, minimo, maximo) => Math.min(Math.max(valor, minimo), Math.max(minimo, maximo));
 
@@ -45,6 +46,9 @@ function limparPalco() {
   dex.style.removeProperty("--sx");
   dex.style.removeProperty("--sy");
 }
+
+/** Espera o navegador desenhar pelo menos um quadro novo (2 rAFs = o quadro com a mudança já foi pintado). */
+const proximoQuadro = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 /** Espera uma animação CSS do .dex terminar (com rede de segurança, como em estado.js). */
 function esperarAnimacao(nome, duracao) {
@@ -107,36 +111,37 @@ export async function minimizar() {
     const palcoT = Math.min(alvo.janelaY, jan.y);
     const palcoD = Math.max(alvo.janelaX + janela.ABA.largura, jan.x + jan.largura);
     const palcoB = Math.max(alvo.janelaY + janela.ABA.altura, jan.y + jan.altura);
-    await janela.definirRetangulo(palcoE, palcoT, palcoD - palcoE, palcoB - palcoT);
-    await janela.esperarTamanho(palcoD - palcoE, palcoB - palcoT);
-
-    // A partir daqui a concha é posicionada de forma absoluta dentro do palco.
-    palco.dataset.livre = "sim";
-    definirVars({
-      "--px": conchaX - palcoE,
-      "--py": conchaY - palcoT,
-      // Para onde ela vai: borda esquerda da tela, na altura da pílula.
-      "--tx": alvo.pilulaX - conchaX,
-      "--ty": alvo.pilulaY + PILULA.altura / 2 - (conchaY + concha.height / 2),
+    // O "ajuste" roda no mesmo quadro em que a janela muda de tamanho (ver janela.js):
+    // a concha passa a ser posicionada de forma absoluta dentro do palco sem dar "pulinho".
+    await janela.definirRetanguloAjustando(palcoE, palcoT, palcoD - palcoE, palcoB - palcoT, () => {
+      palco.dataset.livre = "sim";
+      definirVars({
+        "--px": conchaX - palcoE,
+        "--py": conchaY - palcoT,
+        // Para onde ela vai: borda esquerda da tela, na altura da pílula.
+        "--tx": alvo.pilulaX - conchaX,
+        "--ty": alvo.pilulaY + PILULA.altura / 2 - (conchaY + concha.height / 2),
+      });
+      dex.style.setProperty("--sx", PILULA.largura / concha.width);
+      dex.style.setProperty("--sy", PILULA.altura / concha.height);
+      posicionarAba(alvo.pilulaX - palcoE, alvo.pilulaY - palcoT);
     });
-    dex.style.setProperty("--sx", PILULA.largura / concha.width);
-    dex.style.setProperty("--sy", PILULA.altura / concha.height);
-    posicionarAba(alvo.pilulaX - palcoE, alvo.pilulaY - palcoT);
 
-    // 2. desliza   3. se espreme
-    dex.dataset.fase = "min-desliza";
-    await esperarAnimacao("min-desliza", T_ANIM.desliza);
-    dex.dataset.fase = "min-espreme";
-    await esperarAnimacao("min-espreme", T_ANIM.espreme);
+    // 2. desliza + se espreme (uma animação só; "min-espreme" é a que termina por último)
+    dex.dataset.fase = "min-vai";
+    await esperarAnimacao("min-espreme", T_ANIM.vai);
 
-    // 4. A pílula assume e a janela encolhe até o tamanho da aba.
+    // 3. A pílula assume e a janela encolhe até o tamanho da aba. A pílula só troca de
+    //    coordenadas (do palco para a janela pequena) no quadro em que a janela encolhe;
+    //    se fosse depois, ela ficaria fora da janela e sumiria por alguns quadros.
     dex.dataset.modo = "minimizada";
     delete dex.dataset.fase;
     atualizarTextoDaAba();
-    const nova = await janela.definirRetangulo(alvo.janelaX, alvo.janelaY, janela.ABA.largura, janela.ABA.altura);
-    await janela.esperarTamanho(janela.ABA.largura, janela.ABA.altura);
-    limparPalco();
-    posicionarAba(alvo.pilulaX - nova.x, alvo.pilulaY - nova.y);
+    const nova = await janela.definirRetanguloAjustando(alvo.janelaX, alvo.janelaY, janela.ABA.largura, janela.ABA.altura, () => {
+      limparPalco();
+      posicionarAba(alvo.pilulaX - alvo.janelaX, alvo.pilulaY - alvo.janelaY);
+    });
+    posicionarAba(alvo.pilulaX - nova.x, alvo.pilulaY - nova.y);   // se o Windows ajustou a posição, corrige
   } finally {
     terminarTransicao();
   }
@@ -163,38 +168,45 @@ export async function restaurar() {
     const conchaX = janela.ehDesktop() ? destino.x + CONCHA.margem : window.innerWidth - JANELA_FECHADA.largura + CONCHA.margem;
     const conchaY = janela.ehDesktop() ? destino.y + CONCHA.margem : CONCHA.margem;
 
-    // 1. PALCO (cobre a aba e o destino)
+    // 1. PALCO (cobre a aba e o destino). No mesmo quadro em que a janela cresce, a pílula
+    //    some e a concha aparece espremida no lugar dela e já começa a esticar e deslizar
+    //    (uma animação contínua; "res-anda" é a que termina por último).
+    //
+    //    Antes de a janela mudar, esconde a pílula. Motivo: o WebView2 demora 1 ou 2 quadros
+    //    para redesenhar depois que a janela do SO muda, e nesse meio-tempo o quadro ANTIGO
+    //    aparece na origem NOVA (a pílula piscava lá em cima, no lugar errado).
+    aba.style.visibility = "hidden";
+    await proximoQuadro();
     const palcoE = Math.min(jan.x, destino.x);
     const palcoT = Math.min(jan.y, destino.y);
     const palcoD = Math.max(jan.x + jan.largura, destino.x + JANELA_FECHADA.largura);
     const palcoB = Math.max(jan.y + jan.altura, destino.y + JANELA_FECHADA.altura);
-    await janela.definirRetangulo(palcoE, palcoT, palcoD - palcoE, palcoB - palcoT);
-    await janela.esperarTamanho(palcoD - palcoE, palcoB - palcoT);
-
-    palco.dataset.livre = "sim";
-    definirVars({
-      "--px": conchaX - palcoE,
-      "--py": conchaY - palcoT,
-      "--tx": pilulaX - conchaX,
-      "--ty": pilulaY + PILULA.altura / 2 - (conchaY + CONCHA.altura / 2),
+    await janela.definirRetanguloAjustando(palcoE, palcoT, palcoD - palcoE, palcoB - palcoT, () => {
+      palco.dataset.livre = "sim";
+      definirVars({
+        "--px": conchaX - palcoE,
+        "--py": conchaY - palcoT,
+        "--tx": pilulaX - conchaX,
+        "--ty": pilulaY + PILULA.altura / 2 - (conchaY + CONCHA.altura / 2),
+      });
+      dex.style.setProperty("--sx", PILULA.largura / CONCHA.largura);
+      dex.style.setProperty("--sy", PILULA.altura / CONCHA.altura);
+      posicionarAba(pilulaX - palcoE, pilulaY - palcoT);
+      dex.dataset.modo = "fechada";
+      dex.dataset.fase = "res-vem";
+      aba.style.visibility = "";
     });
-    dex.style.setProperty("--sx", PILULA.largura / CONCHA.largura);
-    dex.style.setProperty("--sy", PILULA.altura / CONCHA.altura);
-    posicionarAba(pilulaX - palcoE, pilulaY - palcoT);
+    await esperarAnimacao("res-anda", T_ANIM.vem);
 
-    // 2. a concha aparece espremida no lugar da pílula...  3. estica...  4. desliza até o destino
-    dex.dataset.modo = "fechada";
-    dex.dataset.fase = "res-estica";
-    await esperarAnimacao("res-estica", T_ANIM.estica);
-    dex.dataset.fase = "res-desliza";
-    await esperarAnimacao("res-desliza", T_ANIM.desliza);
-
-    // 5. Volta ao layout normal (concha à direita da janela) e a janela encolhe.
-    delete dex.dataset.fase;
-    limparPalco();
-    await janela.definirRetangulo(destino.x, destino.y, JANELA_FECHADA.largura, JANELA_FECHADA.altura);
+    // 2. Volta ao layout normal (concha à direita da janela) no mesmo quadro em que a janela
+    //    encolhe; se fosse antes, a concha daria um pulo para o lugar "normal" do palco.
+    await janela.definirRetanguloAjustando(destino.x, destino.y, JANELA_FECHADA.largura, JANELA_FECHADA.altura, () => {
+      delete dex.dataset.fase;
+      limparPalco();
+    });
     origem = null;
   } finally {
+    aba.style.visibility = "";
     terminarTransicao();
     reiniciarRelogio();   // voltou a ser usada: recomeça a contagem do auto-minimizar
   }
