@@ -59,6 +59,15 @@
     8px 14px 18px var(--sombra);
 }
 
+/* ARRASTAR A JANELA: as três placas vermelhas levam a classe pywebview-drag-region (index.html).
+   O app.py liga DRAG_REGION_DIRECT_TARGET_ONLY: só arrasta se o clique cair DIRETAMENTE na
+   placa, e não em um botão ou tela dentro dela (senão apertar uma tecla com o mouse tremendo
+   moveria a janela). Por isso os enfeites abaixo não podem "roubar" o clique da placa. */
+.face { cursor: grab; }
+.face:active { cursor: grabbing; }
+.face > * { cursor: default; }
+.face .lente, .face .leds, .face .marca, .face .respiros, .face .ranhura { pointer-events: none; }
+
 /* Friso moldado no plástico, um pouco para dentro da borda (como na referência):
    uma linha escura com um fio de luz embaixo dá a ideia de um degrau. */
 .face::before {

@@ -234,6 +234,10 @@ def main():
         print(f"aviso: atalho {ATALHO_PADRAO} ocupado; escolha outro em CFG")
     api.definir_atalho_global(atalho)
 
+    # Arrastar só quando o clique cai DIRETO numa região .pywebview-drag-region (as placas
+    # vermelhas), e não em botões/telas dentro dela. Padrão do pywebview: False.
+    webview.settings["DRAG_REGION_DIRECT_TARGET_ONLY"] = True
+
     PASTA_DADOS.mkdir(parents=True, exist_ok=True)
     webview.start(
         preparar_janela,  # roda numa thread depois que a janela é criada
