@@ -82,6 +82,7 @@ const NOMES_AUTOMIN = { 0: "NUNCA", 30: "30 S", 60: "1 MIN", 300: "5 MIN" };
 const ATALHOS = [
   { valor: "Ctrl+Alt+Space", nome: "CTRL+ALT+ESPAÇO" },
   { valor: "Ctrl+Shift+Alt+C", nome: "CTRL+SHIFT+ALT+C" },
+  { valor: "Ctrl+Shift+A", nome: "CTRL+SHIFT+A" },
   { valor: "Calculadora", nome: "TECLA CALC" },
 ];
 

@@ -208,7 +208,7 @@ Passos 1–6 = MVP de portfólio.
 - Desktop: `python -m venv .venv` → `.venv\Scripts\activate` → `pip install -r requirements.txt` → `python app.py`.
 - Ver cada estado visual: `python app.py --modo=aberta` (ou `--modo=fechada`). No navegador: `index.html?modo=aberta&fundo=1`.
 - Medidas: cada face = 300×500 px; janela fechada 360×560, aberta 660×560 (margem de 30 px). `--escala` em `base.css` escala tudo (via `zoom`), mas `LARGURA_*`/`ALTURA_JANELA` em `app.py` precisam acompanhar.
-- Build: `pyinstaller --onefile --noconsole --icon icone.ico --add-data "web;web" --add-data "icone.ico;." app.py`.
+- Build: `pyinstaller --onefile --noconsole --name Numdex --icon icone.ico --add-data "web;web" --add-data "icone.ico;." app.py` (gera `dist\Numdex.exe`, ~14 MB, abre em ~4,5 s: o `--onefile` extrai tudo numa pasta temporária a cada abertura). Testado: ver "Estado atual".
 
 ## Convenções
 - Nomes de variáveis, funções e comentários em **português**.
@@ -228,9 +228,13 @@ Passos 1–6 = MVP de portfólio.
 - [ ] 8. Build, Pages, GIF e README
 
 ### Estado atual e pendências (para retomar em outro chat)
-- **MVP (passos 1–6) completo.** Próximo: passo 7 (bônus SCI/TUTO/ANIM, hoje "EM BREVE" em `painel.js`) ou pular para o 8 (build, Pages, GIF, README).
-- Ainda **não testado**: escala do Windows em 125% (o PC de desenvolvimento está em 100%, tela 1366x768), hover/arrasto da aba com mouse real no `.exe` (testados só no navegador), `PyInstaller`.
-- O `Ctrl+Alt+Espaço` padrão está **ocupado** no PC de desenvolvimento; decidir se o padrão muda (hoje o CFG avisa `ATALHO OCUPADO` e permite trocar).
-- Para o modo SCI: `sqrt`/`sin`/`cos`/`tan` não aceitam Fraction no math.js (converter para `number`); `calculo.js` já aceita `π` e `√` na entrada.
-- Teste de ponta a ponta sem mexer à mão: ver "Armadilhas da aba e do atalho" (CDP no WebView2 na porta 9444). Scripts de teste ficam fora do repositório.
+- **MVP (passos 1–6) completo e o `.exe` (PyInstaller) testado**: 31 verificações no app empacotado (calculadora e frações, arrasto da janela com mouse real, minimizar → aba → hover → arrasto da aba → clique para restaurar, atalho global, ícone, `localStorage` entre execuções). Scripts de teste ficam fora do repositório (CDP na porta 9444; usar outro `APPDATA` para não mexer nas configurações reais).
+- **Passo 7 (SCI/TUTO/ANIM) adiado de propósito** (hoje "EM BREVE" em `painel.js`); o usuário quer voltar a ele depois do passo 8. Para o SCI: `sqrt`/`sin`/`cos`/`tan` não aceitam Fraction no math.js (converter para `number`); `calculo.js` já aceita `π` e `√` na entrada.
+- **Próximo: passo 8** — GitHub Pages (`.github/workflows/pages.yml`), GIF (ScreenToGif), README, criar o repositório no GitHub.
+- **ANTES DO PRIMEIRO `git push`:** decidir sobre o `icone.ico`, que tem desenho de **Pokébola** (contraria a regra de marca própria acima; o repositório será público e o histórico fica). Ainda não há remoto.
+- **Não existe jeito de fechar o app pela interface** (`Api.sair()` existe, mas nada o chama): só pela barra de tarefas, Alt+F4 ou Gerenciador de Tarefas. Provável solução: linha `SAIR` no ⚙ (CFG).
+- **Fechar normalmente grava o `localStorage`; matar o processo (`taskkill /F`, Gerenciador) perde as últimas alterações** (o Chromium grava em lotes).
+- Ainda **não testado**: escala do Windows em 125% (o PC de desenvolvimento está em 100%, tela 1366x768).
+- Atalho global: `Ctrl+Alt+Espaço` (padrão) está **ocupado** no PC de desenvolvimento (o CFG avisa `ATALHO OCUPADO`). `Ctrl+Shift+A` foi adicionado como opção do CFG e registra aqui, mas **rouba a combinação de todos os apps** enquanto o Numdex roda (Chrome/Edge: buscar abas; Firefox: Add-ons; Word: maiúsculas; VS Code: comentário em bloco; Teams/Asana/Adobe também a usam). Por isso não virou padrão; decisão do usuário.
+- Teste de ponta a ponta sem mexer à mão: ver "Armadilhas da aba e do atalho" (CDP no WebView2 na porta 9444).
 - Os commits seguem em português e terminam com a linha `Co-Authored-By`.
