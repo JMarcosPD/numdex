@@ -152,3 +152,16 @@
   transform: rotate(var(--rot, 0deg));
   opacity: 0.9;
 }
+
+/* ---------- Resultado longo: fonte menor para caber no LCD (ui.js troca data-tam) ---------- */
+
+.lcd-expressao {
+  white-space: nowrap;
+  overflow: hidden;
+  min-height: 20px;
+}
+
+.lcd-resultado { white-space: nowrap; }
+.lcd-resultado[data-tam="medio"]   { font-size: 36px; line-height: 36px; }
+.lcd-resultado[data-tam="pequeno"] { font-size: 26px; line-height: 36px; }
+.lcd-resultado[data-tam="minimo"]  { font-size: 19px; line-height: 36px; }

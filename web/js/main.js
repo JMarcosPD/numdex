@@ -5,6 +5,7 @@
 //   index.html?fundo=1         -> fundo cinza, só para avaliar sombras e contornos
 
 import { abrir, fechar, alternar } from "./estado.js";
+import "./ui.js";   // só precisa ser carregado: ele mesmo liga os botões da calculadora
 
 const parametros = new URLSearchParams(location.search);
 const dex = document.getElementById("dex");

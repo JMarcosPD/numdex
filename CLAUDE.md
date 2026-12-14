@@ -35,6 +35,13 @@ Calculadora de desktop para Windows com visual de enciclopédia portátil retrô
 - Durante qualquer transição, o elemento raiz recebe `data-animando="sim"` e a UI ignora cliques.
 - Respeitar `prefers-reduced-motion` (movimentos viram fades curtos).
 
+### Armadilhas do math.js e do CSS 3D (não remover)
+- O bundle local do math.js **não** tem `math.all`: `math.create(math.all, {number:'Fraction'})` ignora a config. Usar `math.create()` e depois `.config({ number: 'Fraction' })` (ver `calculo.js`).
+- `sqrt`, `sin` etc. **não aceitam Fraction** (erro "Cannot implicitly convert"). Para o modo SCI (passo 7), converter para `number` antes de chamar.
+- Em `calculo.js` o `evaluate` é guardado em `calcular` antes de `mat.import({evaluate: bloqueada...})`; sem isso o próprio cálculo quebra.
+- Elementos em `translateZ(-1px)` **não recebem cliques** no Chromium. Por isso `.corpo` só recua durante a animação e volta a `transform: none` com a concha aberta e parada (`dex.css`).
+- A concha aberta tem 660 px de largura; num navegador mais estreito (ex.: painel do VS Code) o painel esquerdo fica cortado. Testar em aba normal do navegador.
+
 ### Armadilhas do pywebview (não remover)
 - `webview.start(private_mode=False, storage_path=...)`: o padrão `private_mode=True` apaga o `localStorage`.
 - `webview.start(http_port=<porta fixa>)`: com porta aleatória, a origem muda e o `localStorage` se perde.
@@ -188,8 +195,8 @@ Passos 1–6 = MVP de portfólio.
 - [x] 0. Preparação (git, estrutura, math.js 14.9.1 e fontes locais)
 - [x] 1. Teste da janela no Windows (Python 3.14, pywebview 6.2.1: transparência, cliques, arrasto, resize com ponto fixo e `localStorage` OK; pywebview mantido, Tauri descartado)
 - [x] 2. Visual estático (capa fechada, painel HIST, calculadora; estados por `data-modo`, sem transição ainda)
-- [~] 3. Abrir/fechar como livro (implementado: `estado.js`, `janela.js`, sequência em `dex.css`; falta validar a olho no `.exe`/janela real, inclusive escala 125%)
-- [ ] 4. Calculadora básica + frações
+- [x] 3. Abrir/fechar como livro (estado.js, janela.js, sequência em dex.css; testado no Chromium, falta conferir no .exe real e escala 125%)
+- [x] 4. Calculadora básica + frações (calculo.js + ui.js + testes.html 38/38; teclado físico; sqrt/sin com fração ficam para o passo 7)
 - [ ] 5. Telinha viva (flutuar + LED que agita/explode)
 - [ ] 6. Minimizar/aba/restaurar + painel (HIST, ⚙) + atalho
 - [ ] 7. Painel: SCI, TUTO, ANIM

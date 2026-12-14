@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Numdex — testes do cálculo</title>
+  <style>
+    body { font: 15px/1.5 Consolas, monospace; margin: 24px; background: #111; color: #ddd; }
+    h1 { font-size: 18px; }
+    .ok   { color: #5ad06b; }
+    .erro { color: #ff6b6b; }
+    li { list-style: none; }
+    #resumo { margin: 12px 0; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Testes de calculo.js</h1>
+  <div id="resumo"></div>
+  <ul id="lista"></ul>
+
+  <script src="vendor/math.min.js"></script>
+  <script type="module">
+    import { casos } from "./js/casos-teste.js";
+
+    let acertos = 0;
+    const lista = document.getElementById("lista");
+    for (const [descricao, executar, esperado] of casos) {
+      let obtido;
+      try { obtido = executar(); } catch (e) { obtido = "EXCEÇÃO: " + e.message; }
+      const passou = obtido === esperado;
+      if (passou) acertos++;
+      const li = document.createElement("li");
+      li.className = passou ? "ok" : "erro";
+      li.textContent = (passou ? "✔ " : "✘ ") + descricao + (passou ? "" : `   (esperado ${JSON.stringify(esperado)}, veio ${JSON.stringify(obtido)})`);
+      lista.append(li);
+    }
+    const resumo = document.getElementById("resumo");
+    resumo.textContent = `${acertos}/${casos.length} testes passaram`;
+    resumo.className = acertos === casos.length ? "ok" : "erro";
+  </script>
+</body>
+</html>

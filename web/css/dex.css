@@ -101,6 +101,14 @@
   transform: translateZ(-1px);
 }
 
+/* Problema: elementos em z = -1px NÃO recebem cliques (testado no Chromium). Então o
+   recuo só vale enquanto a capa se mexe; com a calculadora aberta e parada (ou
+   ligando as telas) o corpo volta para z = 0 e os botões respondem. */
+.dex[data-modo="aberta"]:not([data-fase]) .corpo,
+.dex[data-fase="ligando"] .corpo {
+  transform: none;
+}
+
 /* ---------- Capa (flip 3D) ---------- */
 
 /* transform-origin: left center  -> a capa gira em torno da borda ESQUERDA (a dobradiça).
@@ -279,6 +287,7 @@
 }
 
 .tecla:active,
+.tecla.apertada,
 .botao-redondo:active {
   --prof: 1px;
   transform: translateY(2px);
