@@ -165,3 +165,156 @@
 .lcd-resultado[data-tam="medio"]   { font-size: 36px; line-height: 36px; }
 .lcd-resultado[data-tam="pequeno"] { font-size: 26px; line-height: 36px; }
 .lcd-resultado[data-tam="minimo"]  { font-size: 19px; line-height: 36px; }
+
+/* =====================================================================
+   TELINHA VIVA da capa (passo 5)
+   O JS só troca data-tela no .lcd-capa e sorteia as variáveis de cada símbolo:
+   --rot (inclinação)  --dur/--delay (ritmo)  --dx/--dy (para onde voa ao explodir)  --i (ordem)
+   ===================================================================== */
+
+/* --forca: de 0 a 1, cresce enquanto o LED é segurado. Por que @property?
+   Sem ela o navegador não sabe que --forca é um NÚMERO e não consegue animá-la
+   suavemente (variáveis comuns "pulam" de 0 para 1). Registrada, vira animável,
+   e todos os símbolos (que herdam o valor) vibram mais forte a cada instante. */
+@property --forca {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.flutuante {
+  will-change: transform;
+}
+
+/* --- flutuando: deriva lenta e longa (alternate = vai e volta sem "pulo") --- */
+.lcd-capa[data-tela="flutuando"] .flutuante {
+  animation: flutua var(--dur, 7s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+@keyframes flutua {
+  from { transform: translate(0, 0) rotate(var(--rot)); }
+  to   { transform: translate(calc(var(--dx) * 0.06), calc(var(--dy) * 0.06)) rotate(calc(var(--rot) + 10deg)); }
+}
+
+/* --- agitado: o mesmo caminho, mas bem maior e ~6x mais rápido --- */
+.lcd-capa[data-tela="agitado"] .flutuante {
+  animation: agita calc(var(--dur, 7s) / 6) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+@keyframes agita {
+  from { transform: translate(calc(var(--dx) * -0.07), calc(var(--dy) * 0.07)) rotate(calc(var(--rot) - 18deg)); }
+  to   { transform: translate(calc(var(--dx) * 0.07), calc(var(--dy) * -0.07)) rotate(calc(var(--rot) + 18deg)); }
+}
+
+/* --- vibrando: param de flutuar e tremem, com força crescente (0 -> 1 em 2,6 s) --- */
+.lcd-capa[data-tela="vibrando"] {
+  animation: forca-cresce 2600ms linear forwards;
+}
+
+@keyframes forca-cresce {
+  from { --forca: 0; }
+  to   { --forca: 1; }
+}
+
+.lcd-capa[data-tela="vibrando"] .flutuante {
+  animation: vibra 70ms linear var(--delay, 0s) infinite;
+}
+
+@keyframes vibra {
+  0%   { transform: translate(calc(var(--forca) * -3px), calc(var(--forca) *  2px)) rotate(calc(var(--rot) + var(--forca) * -4deg)); }
+  25%  { transform: translate(calc(var(--forca) *  3px), calc(var(--forca) *  1px)) rotate(calc(var(--rot) + var(--forca) *  3deg)); }
+  50%  { transform: translate(calc(var(--forca) * -2px), calc(var(--forca) * -3px)) rotate(calc(var(--rot) + var(--forca) *  4deg)); }
+  75%  { transform: translate(calc(var(--forca) *  2px), calc(var(--forca) * -2px)) rotate(calc(var(--rot) + var(--forca) * -3deg)); }
+  100% { transform: translate(calc(var(--forca) * -3px), calc(var(--forca) *  2px)) rotate(calc(var(--rot) + var(--forca) * -4deg)); }
+}
+
+/* --- explodindo: cada símbolo voa na sua direção (--dx, --dy), gira, cresce e some --- */
+.lcd-capa[data-tela="explodindo"] .flutuante {
+  animation: explode 700ms cubic-bezier(.5, 0, 1, .6) forwards;
+}
+
+@keyframes explode {
+  from { transform: translate(0, 0) rotate(var(--rot)) scale(1); opacity: 0.9; }
+  to   { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--rot) + 540deg)) scale(1.8); opacity: 0; }
+}
+
+/* --- entrando: números novos "brotam" um depois do outro (--i) --- */
+.lcd-capa[data-tela="entrando"] .flutuante {
+  animation: entra 600ms cubic-bezier(.3, 1.4, .5, 1) calc(var(--i) * 70ms) both;
+}
+
+@keyframes entra {
+  from { transform: scale(0.1) rotate(calc(var(--rot) - 90deg)); opacity: 0; }
+  to   { transform: scale(1) rotate(var(--rot)); opacity: 0.9; }
+}
+
+/* Com a concha aberta (ou girando), a telinha da capa fica parada */
+.dex:not([data-modo="fechada"]) .flutuante {
+  animation-play-state: paused !important;
+}
+
+/* --- LED vermelho da moldura: agora é um botão --- */
+button.moldura-led {
+  cursor: pointer;
+  transition: transform 60ms;
+}
+
+/* Área de clique maior que o LED (ele tem só 9 px) */
+button.moldura-led::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+}
+
+button.moldura-led:active { transform: scale(0.85); }
+
+button.moldura-led:focus-visible {
+  outline: 2px solid var(--amarelo);
+  outline-offset: 3px;
+}
+
+/* Enquanto vibra, o LED brilha e cresce junto (:has = "a moldura que contém uma telinha vibrando") */
+.moldura:has(.lcd-capa[data-tela="vibrando"]) .moldura-led {
+  animation: led-esquenta 2600ms linear forwards;
+}
+
+.moldura:has(.lcd-capa[data-tela="explodindo"]) .moldura-led {
+  animation: led-clarao 700ms ease-out;
+}
+
+@keyframes led-esquenta {
+  from { transform: scale(1); filter: brightness(1); box-shadow: 0 0 0 1.5px var(--contorno), 0 0 2px var(--led-vermelho); }
+  to   { transform: scale(1.5); filter: brightness(1.5); box-shadow: 0 0 0 1.5px var(--contorno), 0 0 16px 6px var(--led-vermelho); }
+}
+
+@keyframes led-clarao {
+  from { transform: scale(1.6); filter: brightness(2); box-shadow: 0 0 0 1.5px var(--contorno), 0 0 26px 12px var(--led-vermelho); }
+  to   { transform: scale(1); filter: brightness(1); box-shadow: 0 0 0 1.5px var(--contorno), 0 0 2px var(--led-vermelho); }
+}
+
+/* --- Movimento reduzido: sem flutuar, vibrar nem explodir; só fades curtos --- */
+@media (prefers-reduced-motion: reduce) {
+  .lcd-capa[data-tela="flutuando"] .flutuante,
+  .lcd-capa[data-tela="agitado"] .flutuante,
+  .lcd-capa[data-tela="vibrando"] .flutuante,
+  .lcd-capa[data-tela="vibrando"] {
+    animation: none;
+  }
+
+  .lcd-capa[data-tela="explodindo"] .flutuante {
+    animation: some 300ms ease-out forwards;
+  }
+
+  .lcd-capa[data-tela="entrando"] .flutuante {
+    animation: aparece 300ms ease-out both;
+  }
+
+  .moldura:has(.lcd-capa[data-tela="vibrando"]) .moldura-led,
+  .moldura:has(.lcd-capa[data-tela="explodindo"]) .moldura-led {
+    animation: none;
+  }
+}
+
+@keyframes some    { to   { opacity: 0; } }
+@keyframes aparece { from { opacity: 0; } to { opacity: 0.9; } }

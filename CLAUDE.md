@@ -197,7 +197,7 @@ Passos 1–6 = MVP de portfólio.
 - [x] 2. Visual estático (capa fechada, painel HIST, calculadora; estados por `data-modo`, sem transição ainda)
 - [x] 3. Abrir/fechar como livro (estado.js, janela.js, sequência em dex.css; testado no Chromium, falta conferir no .exe real e escala 125%)
 - [x] 4. Calculadora básica + frações (calculo.js + ui.js + testes.html 38/38; teclado físico; sqrt/sin com fração ficam para o passo 7)
-- [ ] 5. Telinha viva (flutuar + LED que agita/explode)
+- [x] 5. Telinha viva (flutuantes.js + telas.css; clique rápido, segurar, explodir e números novos testados no Chromium)
 - [ ] 6. Minimizar/aba/restaurar + painel (HIST, ⚙) + atalho
 - [ ] 7. Painel: SCI, TUTO, ANIM
 - [ ] 8. Build, Pages, GIF e README

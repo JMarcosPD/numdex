@@ -87,7 +87,7 @@
 
           <!-- Telinha da capa: símbolos flutuando (animação no passo 5) -->
           <div class="moldura moldura-clara" style="left: 34px; top: 150px; width: 232px; height: 126px;">
-            <div class="lcd lcd-capa">
+            <div class="lcd lcd-capa" data-tela="flutuando">
               <span class="flutuante" style="--x: 8%;  --y: 14%; --rot: -12deg;">+</span>
               <span class="flutuante" style="--x: 30%; --y: 52%; --rot: 8deg;">&frac12;</span>
               <span class="flutuante" style="--x: 52%; --y: 10%; --rot: 14deg;">&pi;</span>
@@ -97,7 +97,8 @@
               <span class="flutuante" style="--x: 84%; --y: 8%;  --rot: 6deg;">&divide;</span>
               <span class="flutuante" style="--x: 86%; --y: 66%; --rot: -4deg;">&minus;</span>
             </div>
-            <i class="moldura-led" aria-hidden="true"></i>
+            <!-- O LED é um botão: clique rápido agita, segurar faz vibrar e explodir (flutuantes.js) -->
+            <button class="moldura-led" aria-label="Bagun&ccedil;ar n&uacute;meros"></button>
             <i class="moldura-respiro" aria-hidden="true"></i>
           </div>
 
