@@ -41,6 +41,11 @@ Calculadora de desktop para Windows com visual de enciclopédia portátil retrô
 - `easy_drag=False` + classe `pywebview-drag-region` só no plástico vermelho (senão qualquer clique arrasta a janela).
 - Na classe `Api`, guardar a janela em `self._janela` (com underline), porque atributos públicos são serializados pelo pywebview.
 - A área útil (sem a barra de tarefas) vem de `SystemParametersInfoW(SPI_GETWORKAREA)`, e não de `webview.screens`.
+- **`transparent=True` sozinho NÃO deixa a janela transparente** (aparece cinza). `app.py` aplica o truque do "vidro" do DWM (`BackColor` preto + `DwmExtendFrameIntoClientArea(-1)`) em `ativar_transparencia()`. Não trocar por `TransparencyKey`: ela deixa a janela inteira "invisível" para o mouse, e nenhum clique chega nem na concha (testado).
+- Com o vidro, a **área transparente captura cliques** (não atravessam para o desktop). A janela do SO deve ter só o tamanho do que está desenhado, daí a técnica do palco.
+- O pywebview cria a janela menor que o pedido (desconta uma moldura inexistente: 344×481 em vez de 360×520). `preparar_janela()` chama `resize` de novo na partida para corrigir.
+- `resize(..., fix_point=FixPoint.NORTH | FixPoint.EAST)` funciona: a janela cresce para a esquerda com a borda direita parada. Se a concha estiver perto da borda esquerda da tela, não há espaço (x negativo): ao abrir, o JS deve primeiro deslocar a janela para a direita.
+- `.venv\Scripts\python.exe` é só um lançador: a janela fica num processo filho (relevante para scripts de teste que procuram a janela por PID).
 
 ### Técnica do "palco"
 A janela do SO é um retângulo e não acompanha o CSS. Antes de cada animação grande (abrir, minimizar, restaurar), o Python **aumenta a janela** para caber o movimento inteiro (a área extra fica transparente). O CSS anima e, no `transitionend`, a janela encolhe para o tamanho do estado final.
@@ -171,7 +176,7 @@ Passos 1–6 = MVP de portfólio.
 
 ## Status
 - [x] 0. Preparação (git, estrutura, math.js 14.9.1 e fontes locais)
-- [ ] 1. Teste da janela no Windows (**pendente: instalar Python 3.12+**)
+- [x] 1. Teste da janela no Windows (Python 3.14, pywebview 6.2.1: transparência, cliques, arrasto, resize com ponto fixo e `localStorage` OK; pywebview mantido, Tauri descartado)
 - [ ] 2. Visual estático
 - [ ] 3. Abrir/fechar como livro
 - [ ] 4. Calculadora básica + frações

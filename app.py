@@ -40,6 +40,68 @@ class RECT(ctypes.Structure):
     ]
 
 
+class MARGENS(ctypes.Structure):
+    """Estrutura MARGINS da API do Windows (usada pelo DWM)."""
+
+    _fields_ = [
+        ("esquerda", ctypes.c_int),
+        ("direita", ctypes.c_int),
+        ("topo", ctypes.c_int),
+        ("base", ctypes.c_int),
+    ]
+
+
+def ativar_transparencia():
+    """Deixa o fundo da janela realmente transparente (só a "concha" aparece).
+
+    Por que isto é necessário: o pywebview deixa o fundo do WebView2 transparente,
+    mas a janela do Windows por trás continua pintada de cinza. A solução é o
+    "vidro" do DWM: pintamos a janela de preto e estendemos o vidro por toda a
+    área. O DWM trata o preto como transparente, e a janela continua recebendo
+    cliques (a alternativa TransparencyKey deixa os cliques atravessarem até a
+    própria concha, o que quebra o app).
+
+    Consequência: a área transparente CAPTURA cliques. Por isso a janela do SO
+    deve ter só o tamanho do que está desenhado (técnica do "palco").
+    """
+    import time
+
+    import clr  # noqa: F401  (ativa o pythonnet, que o pywebview já usa no Windows)
+    from System import Action
+    from System.Drawing import Color
+    from webview.platforms.winforms import BrowserView
+
+    # A janela é criada em outra thread: espera ela aparecer (até ~5 s).
+    for _ in range(50):
+        if BrowserView.instances:
+            break
+        time.sleep(0.1)
+    else:
+        print("aviso: janela nao encontrada, transparencia nao aplicada")
+        return
+
+    form = list(BrowserView.instances.values())[0]
+
+    def configurar():
+        form.BackColor = Color.Black
+        margens = MARGENS(-1, -1, -1, -1)  # -1 = vidro em toda a janela
+        ctypes.windll.dwmapi.DwmExtendFrameIntoClientArea(
+            ctypes.c_void_p(form.Handle.ToInt64()), ctypes.byref(margens)
+        )
+
+    # Controles do WinForms só podem ser alterados na thread da interface.
+    form.Invoke(Action(configurar))
+
+
+def preparar_janela(janela):
+    """Roda uma vez, numa thread, logo depois que a janela existe."""
+    ativar_transparencia()
+    # Ao criar a janela, o pywebview desconta o tamanho de uma moldura que não
+    # existe (frameless) e a janela nasce menor (ex.: 344x481 em vez de 360x520).
+    # Pedir o tamanho de novo corrige.
+    janela.resize(LARGURA_INICIAL, ALTURA_INICIAL)
+
+
 def obter_area_util():
     """Área da tela principal sem a barra de tarefas, em pixels."""
     SPI_GETWORKAREA = 0x0030
@@ -124,6 +186,8 @@ def main():
 
     PASTA_DADOS.mkdir(parents=True, exist_ok=True)
     webview.start(
+        preparar_janela,  # roda numa thread depois que a janela é criada
+        janela,
         http_server=True,
         http_port=PORTA_HTTP,
         private_mode=False,  # padrão é True e apagaria o localStorage
