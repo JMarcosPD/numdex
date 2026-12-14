@@ -94,3 +94,15 @@ export async function esperarTamanho(largura, altura) {
   }
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 }
+
+/** Roda a função quando o pywebview estiver pronto (no navegador nunca roda: não há o que preparar). */
+export function quandoPronto(funcao) {
+  if (api()) funcao();
+  else window.addEventListener("pywebviewready", funcao, { once: true });
+}
+
+/** Traz a janela para a frente e dá foco a ela (depois de chamada pelo atalho global). */
+export async function focar() {
+  const a = api();
+  if (a) await a.focar();
+}

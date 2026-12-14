@@ -44,6 +44,15 @@ Calculadora de desktop para Windows com visual de enciclopédia portátil retrô
 
 - **Movimento reduzido:** `movimento.js` põe `<html data-reduzir>` quando o sistema pede menos animação, e o CSS usa `html[data-reduzir] { ... }` (CSS aninhado) em vez de `@media`. No Windows, "Mostrar animações no Windows" desligado = tudo fica parado/em fade. Para ver as animações mesmo assim: `index.html?movimento=1` (salvo no localStorage; `?movimento=0` desfaz). Uma opção em `⚙` pode substituir isso no passo 6.
 
+### Armadilhas da aba e do atalho (não remover)
+- `create_window(min_size=(10, 10))`: o padrão do pywebview (200x100) impede a janela de encolher até o tamanho da aba (24x84).
+- A aba (`aba.js`) mede a posição real da concha com `getBoundingClientRect()` + posição da janela, e usa `janela.geometria()`, que no navegador devolve a própria página: assim a mesma lógica roda na demo web.
+- Elementos do palco: `.palco[data-livre]` tira a concha do layout normal (posição absoluta com `--px/--py`) enquanto a janela do SO é maior que a concha.
+- `atalho.py`: `RegisterHotKey` e o laço `GetMessageW` precisam estar na MESMA thread; trocar o atalho é um pedido (`PostThreadMessageW`) para essa thread. Trocar por uma combinação ocupada mantém a antiga.
+- `Ctrl+Alt+Espaço` pode estar ocupado por outro app (aconteceu no PC de desenvolvimento): o LCD de CFG mostra `ATALHO OCUPADO` e o clique na linha ATALHO alterna entre as opções.
+- Para testar o app real por script: abrir com `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9444` e falar com a página via CDP (`/json`); `window.pywebview.api` fica disponível lá.
+- Scripts `.ps1` estão bloqueados pela política de execução: usar `powershell -Command "..."`.
+
 ### Armadilhas do pywebview (não remover)
 - `webview.start(private_mode=False, storage_path=...)`: o padrão `private_mode=True` apaga o `localStorage`.
 - `webview.start(http_port=<porta fixa>)`: com porta aleatória, a origem muda e o `localStorage` se perde.
@@ -200,6 +209,6 @@ Passos 1–6 = MVP de portfólio.
 - [x] 3. Abrir/fechar como livro (estado.js, janela.js, sequência em dex.css; testado no Chromium, falta conferir no .exe real e escala 125%)
 - [x] 4. Calculadora básica + frações (calculo.js + ui.js + testes.html 38/38; teclado físico; sqrt/sin com fração ficam para o passo 7)
 - [x] 5. Telinha viva (flutuantes.js + telas.css; clique rápido, segurar, explodir e números novos testados no Chromium)
-- [ ] 6. Minimizar/aba/restaurar + painel (HIST, ⚙) + atalho
+- [x] 6. Minimizar/aba/restaurar + painel (HIST, CFG) + atalho (testado no app real: palco, aba, hover, arrasto, autoMin e atalho global; `Ctrl+Alt+Espaço` estava ocupado no PC de desenvolvimento)
 - [ ] 7. Painel: SCI, TUTO, ANIM
 - [ ] 8. Build, Pages, GIF e README

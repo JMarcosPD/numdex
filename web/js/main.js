@@ -9,7 +9,9 @@ import { abrir, fechar, modoAtual, ocupado } from "./estado.js";
 import "./ui.js";   // só precisa ser carregado: ele mesmo liga os botões da calculadora
 import "./flutuantes.js";   // telinha viva da capa (passo 5)
 import { minimizar, restaurar } from "./aba.js";
-import "./painel.js";   // tela da esquerda: histórico e configurações
+import { config } from "./config.js";
+import * as janela from "./janela.js";
+import { avisarAtalhoOcupado } from "./painel.js";   // também carrega a tela da esquerda (histórico e configurações)
 
 const parametros = new URLSearchParams(location.search);
 const dex = document.getElementById("dex");
@@ -33,12 +35,19 @@ async function alternar() {
   if (modo === "minimizada") {
     await restaurar();
     await abrir();
+    janela.focar();   // o app volta para a frente e já pode ser usado pelo teclado
   } else if (modo === "aberta") {
     await minimizar();
   } else {
     await abrir();
+    janela.focar();
   }
 }
+
+// Ao iniciar, registra o atalho que o usuário escolheu (o Python começa com o padrão).
+janela.quandoPronto(async () => {
+  if (!(await janela.definirAtalho(config().atalho))) avisarAtalhoOcupado();
+});
 
 // atalho.py chama numdex.alternar() via evaluate_js quando a combinação é apertada.
 window.numdex = { abrir, fechar, minimizar, restaurar, alternar };

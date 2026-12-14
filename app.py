@@ -17,6 +17,8 @@ from pathlib import Path
 import webview
 from webview.window import FixPoint
 
+from atalho import Atalho
+
 # Pasta onde está este arquivo. Também funciona dentro do .exe do PyInstaller,
 # que define __file__ apontando para a pasta temporária com os arquivos extraídos.
 PASTA_BASE = Path(__file__).resolve().parent
@@ -27,6 +29,9 @@ PORTA_HTTP = 42017
 
 # Onde o WebView2 guarda o perfil (inclui o localStorage).
 PASTA_DADOS = Path(os.environ.get("APPDATA", PASTA_BASE)) / "Numdex"
+
+# Atalho global usado até o JS aplicar o que o usuário escolheu em ⚙.
+ATALHO_PADRAO = "Ctrl+Alt+Space"
 
 # Cada metade (face) tem 300x500; a janela ganha 30 px de margem em volta
 # (espaço para a sombra e para a dobradiça, que sai um pouco da face).
@@ -97,6 +102,17 @@ def ativar_transparencia():
     form.Invoke(Action(configurar))
 
 
+def focar_janela():
+    """Traz a janela para a frente e dá a ela o foco do teclado (para digitar na calculadora)."""
+    from System import Action
+    from webview.platforms.winforms import BrowserView
+
+    if not BrowserView.instances:
+        return
+    form = list(BrowserView.instances.values())[0]
+    form.Invoke(Action(lambda: form.Activate()))
+
+
 def preparar_janela(janela, largura, modo_dev):
     """Roda uma vez, numa thread, logo depois que a janela existe."""
     ativar_transparencia()
@@ -140,9 +156,20 @@ class Api:
 
     def __init__(self):
         self._janela = None
+        self._atalho = None
 
     def definir_janela(self, janela):
         self._janela = janela
+
+    def definir_atalho_global(self, atalho):
+        self._atalho = atalho
+
+    def definir_atalho(self, combinacao):
+        """Troca o atalho global. True = registrado; False = combinação ocupada ou inválida."""
+        return bool(self._atalho and self._atalho.registrar(combinacao))
+
+    def focar(self):
+        focar_janela()
 
     def redimensionar(self, largura, altura, fixo="esquerda"):
         ponto = PONTOS_FIXOS.get(fixo, PONTOS_FIXOS["esquerda"])
@@ -196,6 +223,16 @@ def main():
         min_size=(10, 10),  # o padrão (200x100) impediria a janela de encolher até o tamanho da aba
     )
     api.definir_janela(janela)
+
+    # Atalho global: ao apertar, o JS decide o que fazer (abrir, restaurar ou minimizar).
+    def ao_acionar_atalho():
+        janela.evaluate_js("window.numdex && numdex.alternar(); 0")
+
+    atalho = Atalho(ao_acionar_atalho)
+    atalho.iniciar()
+    if not atalho.registrar(ATALHO_PADRAO):
+        print(f"aviso: atalho {ATALHO_PADRAO} ocupado; escolha outro em CFG")
+    api.definir_atalho_global(atalho)
 
     PASTA_DADOS.mkdir(parents=True, exist_ok=True)
     webview.start(

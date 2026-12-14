@@ -33,6 +33,13 @@ const rotuloDoBotao = (b) => (b.textContent.trim() === "CFG" ? "CONFIG" : b.text
 let modo = MODOS.includes(config().modoPainel) ? config().modoPainel : "HIST";
 let selecao = 0;     // linha destacada (cursor) no modo atual
 let aviso = "";      // mensagem curta no pé do menu de configurações
+let atalhoOcupado = false;   // o atalho escolhido não pôde ser registrado (outro programa o usa)
+
+/** main.js chama isto se o atalho salvo não pôde ser registrado ao iniciar. */
+export function avisarAtalhoOcupado() {
+  atalhoOcupado = true;
+  if (modo === "CONFIG") desenhar();
+}
 
 // ---------------------------------------------------------------- modo HIST
 
@@ -104,6 +111,7 @@ const linhasConfig = [
       const novo = proximo(ATALHOS.map((a) => a.valor), config().atalho);
       const funcionou = await janela.definirAtalho(novo);
       if (funcionou) {
+        atalhoOcupado = false;
         definir("atalho", novo);
       } else {
         mostrarAviso("ATALHO OCUPADO");   // o antigo continua valendo
@@ -147,7 +155,7 @@ function desenharConfig() {
   });
 
   const corpo = criar("div", "painel-corpo");
-  corpo.append(lista, criar("p", "painel-aviso", aviso));
+  corpo.append(lista, criar("p", "painel-aviso", aviso || (atalhoOcupado ? "ATALHO OCUPADO" : "")));
   return [titulo, corpo];
 }
 
