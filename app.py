@@ -27,9 +27,11 @@ PASTA_BASE = Path(__file__).resolve().parent
 # Com porta aleatória, cada execução teria uma origem nova e perderia os dados.
 PORTA_HTTP = 42017
 
-# Ícone da janela (barra de tarefas e Alt+Tab). Precisa ser um .ico; no .exe do PyInstaller
-# o arquivo vem junto por --add-data (ver "Build" no CLAUDE.md).
-ICONE = PASTA_BASE / "icone.ico"
+# Ícone da janela (barra de tarefas e Alt+Tab): traço grosso, legível até em 16 px. Precisa ser
+# um .ico; no .exe do PyInstaller o arquivo vem junto por --add-data (ver "Build" no CLAUDE.md).
+# O ícone do próprio .exe / área de trabalho é outro (icone.ico, mais detalhado), passado ao
+# PyInstaller por --icon.
+ICONE = PASTA_BASE / "icone-barra.ico"
 
 # Onde o WebView2 guarda o perfil (inclui o localStorage).
 PASTA_DADOS = Path(os.environ.get("APPDATA", PASTA_BASE)) / "Numdex"
