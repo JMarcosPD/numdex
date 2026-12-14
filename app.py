@@ -1,0 +1,136 @@
+"""Numdex — casca desktop (pywebview).
+
+Cria uma janela sem moldura, transparente e sempre no topo, e expõe a classe
+`Api` ao JavaScript (acessível em `window.pywebview.api`).
+
+Uso:
+    python app.py           # app normal (web/index.html)
+    python app.py --teste   # página de teste da janela (passo 1)
+"""
+
+import ctypes
+import os
+import sys
+from pathlib import Path
+
+import webview
+from webview.window import FixPoint
+
+# Pasta onde está este arquivo. Também funciona dentro do .exe do PyInstaller,
+# que define __file__ apontando para a pasta temporária com os arquivos extraídos.
+PASTA_BASE = Path(__file__).resolve().parent
+
+# Porta fixa: o localStorage pertence à "origem" (http://127.0.0.1:PORTA).
+# Com porta aleatória, cada execução teria uma origem nova e perderia os dados.
+PORTA_HTTP = 42017
+
+# Onde o WebView2 guarda o perfil (inclui o localStorage).
+PASTA_DADOS = Path(os.environ.get("APPDATA", PASTA_BASE)) / "Numdex"
+
+LARGURA_INICIAL = 360
+ALTURA_INICIAL = 520
+
+
+class RECT(ctypes.Structure):
+    _fields_ = [
+        ("left", ctypes.c_long),
+        ("top", ctypes.c_long),
+        ("right", ctypes.c_long),
+        ("bottom", ctypes.c_long),
+    ]
+
+
+def obter_area_util():
+    """Área da tela principal sem a barra de tarefas, em pixels."""
+    SPI_GETWORKAREA = 0x0030
+    ret = RECT()
+    ctypes.windll.user32.SystemParametersInfoW(SPI_GETWORKAREA, 0, ctypes.byref(ret), 0)
+    return {
+        "x": ret.left,
+        "y": ret.top,
+        "largura": ret.right - ret.left,
+        "altura": ret.bottom - ret.top,
+    }
+
+
+# Tradução de "lado fixo" (como o JS pede) para o FixPoint do pywebview:
+# o ponto fixo é o canto que NÃO se mexe quando a janela muda de tamanho.
+PONTOS_FIXOS = {
+    "esquerda": FixPoint.NORTH | FixPoint.WEST,  # cresce para a direita/baixo
+    "direita": FixPoint.NORTH | FixPoint.EAST,   # cresce para a esquerda
+}
+
+
+class Api:
+    """Métodos chamáveis pelo JS: `await window.pywebview.api.metodo(...)`.
+
+    A janela fica em `self._janela` (com underline): o pywebview tenta expor e
+    serializar atributos públicos, e o objeto da janela não é serializável.
+    """
+
+    def __init__(self):
+        self._janela = None
+
+    def definir_janela(self, janela):
+        self._janela = janela
+
+    def redimensionar(self, largura, altura, fixo="esquerda"):
+        ponto = PONTOS_FIXOS.get(fixo, PONTOS_FIXOS["esquerda"])
+        self._janela.resize(int(largura), int(altura), fix_point=ponto)
+        return self.posicao()
+
+    def mover(self, x, y):
+        self._janela.move(int(x), int(y))
+        return self.posicao()
+
+    def mover_e_redimensionar(self, x, y, largura, altura):
+        """As duas operações em sequência, para a janela "pular" o mínimo possível."""
+        self._janela.move(int(x), int(y))
+        self._janela.resize(int(largura), int(altura))
+        return self.posicao()
+
+    def posicao(self):
+        j = self._janela
+        return {"x": j.x, "y": j.y, "largura": j.width, "altura": j.height}
+
+    def area_util(self):
+        return obter_area_util()
+
+    def sair(self):
+        self._janela.destroy()
+
+
+def main():
+    modo_teste = "--teste" in sys.argv
+    nome = "teste-janela.html" if modo_teste else "index.html"
+    # Caminho absoluto + http_server=True: o pywebview serve a pasta web/ por HTTP
+    # (ES modules não carregam via file://).
+    pagina = str(PASTA_BASE / "web" / nome)
+
+    api = Api()
+    janela = webview.create_window(
+        "Numdex",
+        url=pagina,
+        js_api=api,
+        width=LARGURA_INICIAL,
+        height=ALTURA_INICIAL,
+        frameless=True,
+        easy_drag=False,  # só elementos com a classe pywebview-drag-region arrastam
+        on_top=True,
+        transparent=True,
+        resizable=False,
+    )
+    api.definir_janela(janela)
+
+    PASTA_DADOS.mkdir(parents=True, exist_ok=True)
+    webview.start(
+        http_server=True,
+        http_port=PORTA_HTTP,
+        private_mode=False,  # padrão é True e apagaria o localStorage
+        storage_path=str(PASTA_DADOS),
+        debug=modo_teste,  # no modo teste, F12 abre as DevTools
+    )
+
+
+if __name__ == "__main__":
+    main()

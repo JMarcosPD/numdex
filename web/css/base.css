@@ -1,0 +1,79 @@
+/* base.css — variáveis, cores e fontes.
+   Regra do projeto: nenhuma cor "solta" fora deste arquivo.
+   Por que variáveis CSS (--nome)? Definidas uma vez em :root, podem ser usadas
+   em qualquer arquivo com var(--nome), e o JS consegue trocá-las em tempo real. */
+
+@font-face {
+  font-family: "VT323";
+  src: url("../fonts/vt323.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("../fonts/press-start-2p.woff2") format("woff2");
+  font-display: block;
+}
+
+:root {
+  /* Plástico vermelho */
+  --vermelho: #DC0A2D;
+  --vermelho-claro: #F2354F;
+  --vermelho-sombra: #8B0A1A;
+
+  /* LCD */
+  --lcd-fundo-1: #9BBC0F;
+  --lcd-fundo-2: #8BAC0F;
+  --lcd-texto: #0F380F;
+  --lcd-texto-fraco: #306230;
+
+  /* Lente azul */
+  --lente-1: #7FD4FF;
+  --lente-2: #1A6FD1;
+  --lente-3: #0B3B7A;
+
+  /* Botões */
+  --botao-escuro: #2B2B2B;
+  --botao-azul: #1A6FD1;
+
+  /* LEDs */
+  --led-vermelho: #FF3B3B;
+  --led-amarelo: #FFD23B;
+  --led-verde: #3BDB5C;
+
+  /* Utilitários */
+  --branco: #FFFFFF;
+  --preto: #000000;
+  --brilho: rgba(255, 255, 255, 0.45);
+  --sombra: rgba(0, 0, 0, 0.35);
+
+  /* Fontes */
+  --fonte-lcd: "VT323", monospace;
+  --fonte-rotulo: "Press Start 2P", monospace;
+
+  /* Tamanhos (ajustar tudo de uma vez mudando --escala) */
+  --escala: 1;
+  --raio-concha: calc(18px * var(--escala));
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  /* Fundo transparente: no desktop, a janela do pywebview também é transparente,
+     então só a "concha" aparece sobre a área de trabalho. */
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}

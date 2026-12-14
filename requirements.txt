@@ -1,0 +1,3 @@
+# 6.1+ corrige cliques em janelas transparentes no Windows (WebView2)
+pywebview>=6.1
+pyinstaller>=6.0

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Numdex — teste da janela (passo 1)</title>
+  <link rel="stylesheet" href="css/base.css">
+  <style>
+    /* Página descartável de teste do passo 1. Rodar com: python app.py --teste */
+
+    .concha {
+      position: absolute;
+      /* Ancorada à DIREITA: quando a janela cresce para a esquerda (ponto fixo
+         à direita), a concha fica parada na tela. */
+      right: 30px;
+      top: 30px;
+      width: 300px;
+      height: 460px;
+      border-radius: var(--raio-concha);
+      background: linear-gradient(145deg, var(--vermelho-claro), var(--vermelho) 40%, var(--vermelho-sombra));
+      box-shadow: 0 10px 25px var(--sombra), inset 0 2px 4px var(--brilho);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-family: var(--fonte-lcd);
+      font-size: 18px;
+      color: var(--lcd-texto);
+      /* Transição usada no teste de "palco" (deslizar até a borda) */
+      transition: transform 600ms cubic-bezier(.55, 0, .75, .2), border-radius 600ms;
+      transform-origin: left center;
+    }
+
+    .alca {
+      background: var(--vermelho-sombra);
+      color: var(--branco);
+      font-family: var(--fonte-rotulo);
+      font-size: 8px;
+      padding: 8px;
+      border-radius: 8px;
+      text-align: center;
+      cursor: grab;
+    }
+
+    .lcd {
+      background: linear-gradient(var(--lcd-fundo-1), var(--lcd-fundo-2));
+      border-radius: 6px;
+      padding: 8px;
+      line-height: 1.1;
+      white-space: pre-wrap;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .botoes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .botoes button {
+      background: var(--botao-escuro);
+      color: var(--branco);
+      border: none;
+      border-radius: 6px;
+      padding: 7px 4px;
+      font-family: var(--fonte-lcd);
+      font-size: 17px;
+    }
+
+    .botoes button:active {
+      transform: translateY(2px);
+    }
+
+    /* "Capa" falsa que aparece à esquerda quando a janela cresce */
+    .capa-falsa {
+      position: absolute;
+      right: 330px;
+      top: 30px;
+      width: 300px;
+      height: 460px;
+      border-radius: var(--raio-concha);
+      background: var(--vermelho-sombra);
+      display: none;
+    }
+
+    body.aberta .capa-falsa {
+      display: block;
+    }
+
+    /* Indo para a aba: desliza --desloc px para a esquerda e se espreme */
+    body.indo .concha {
+      transform: translateX(calc(-1 * var(--desloc))) scaleX(0.08) scaleY(0.2);
+      border-radius: 200px;
+    }
+
+    .aba {
+      position: absolute;
+      inset: 0;
+      border: none;
+      border-radius: 0 40px 40px 0;
+      background: linear-gradient(90deg, var(--vermelho-sombra), var(--vermelho));
+      display: none;
+    }
+
+    body.na-aba .concha {
+      display: none;
+    }
+
+    body.na-aba .aba {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="capa-falsa"></div>
+
+  <div class="concha">
+    <div class="alca pywebview-drag-region">ARRASTE AQUI</div>
+    <div class="lcd" id="info">carregando…</div>
+    <div class="botoes">
+      <button id="b-abrir">abrir ←</button>
+      <button id="b-fechar">fechar →</button>
+      <button id="b-aba">palco → aba</button>
+      <button id="b-mover">mover +50px</button>
+      <button id="b-contar">salvar +1</button>
+      <button id="b-sair">sair</button>
+    </div>
+  </div>
+
+  <button class="aba" id="aba" aria-label="Restaurar"></button>
+
+  <script>
+    const LARGURA = 360;
+    const ALTURA = 520;
+    const info = document.getElementById("info");
+    let anterior = null; // posição da janela antes de virar aba
+
+    // Contador no localStorage: deve continuar após fechar e reabrir o app.
+    function lerContador() {
+      try {
+        return Number(localStorage.getItem("teste-contador") || 0);
+      } catch {
+        return 0;
+      }
+    }
+
+    async function atualizarInfo(extra = "") {
+      if (!window.pywebview) {
+        info.textContent = "Sem pywebview.\nRode: python app.py --teste";
+        return;
+      }
+      const p = await window.pywebview.api.posicao();
+      const a = await window.pywebview.api.area_util();
+      info.textContent =
+        `janela: x${p.x} y${p.y} ${p.largura}x${p.altura}\n` +
+        `area util: x${a.x} y${a.y} ${a.largura}x${a.altura}\n` +
+        `devicePixelRatio: ${window.devicePixelRatio}\n` +
+        `contador salvo: ${lerContador()}\n` +
+        `\nCHECKLIST:\n` +
+        `1 fundo transparente?\n2 cliques ok?\n3 clicar FORA atravessa?\n` +
+        `4 fica no topo?\n5 arrasta pela alca?\n` + extra;
+    }
+
+    // Espera o navegador desenhar o próximo quadro (para a transição "pegar").
+    const proximoQuadro = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    // Espera um transitionend de transform no elemento (com limite de tempo).
+    function esperarTransicao(el, ms = 1500) {
+      return new Promise((resolver) => {
+        const fim = (e) => {
+          if (e.propertyName === "transform") {
+            el.removeEventListener("transitionend", fim);
+            resolver();
+          }
+        };
+        el.addEventListener("transitionend", fim);
+        setTimeout(resolver, ms);
+      });
+    }
+
+    function iniciar() {
+      const api = window.pywebview.api;
+      const concha = document.querySelector(".concha");
+
+      document.getElementById("b-abrir").onclick = async () => {
+        await api.redimensionar(LARGURA * 2 - 30, ALTURA, "direita");
+        document.body.classList.add("aberta");
+        atualizarInfo("\nA concha ficou parada?");
+      };
+
+      document.getElementById("b-fechar").onclick = async () => {
+        document.body.classList.remove("aberta");
+        await api.redimensionar(LARGURA, ALTURA, "direita");
+        atualizarInfo();
+      };
+
+      document.getElementById("b-mover").onclick = async () => {
+        const p = await api.posicao();
+        await api.mover(p.x + 50, p.y);
+        atualizarInfo();
+      };
+
+      document.getElementById("b-contar").onclick = () => {
+        try {
+          localStorage.setItem("teste-contador", lerContador() + 1);
+        } catch {}
+        atualizarInfo("\nFeche e reabra: manteve?");
+      };
+
+      document.getElementById("b-sair").onclick = () => api.sair();
+
+      // Teste de "palco": a janela cresce até a borda esquerda, o CSS anima a
+      // concha até lá, e no fim a janela encolhe para o tamanho da aba.
+      document.getElementById("b-aba").onclick = async () => {
+        document.body.classList.remove("aberta");
+        anterior = await api.posicao();
+        const area = await api.area_util();
+        const direita = anterior.x + anterior.largura;
+
+        // 1) palco: da borda esquerda até a borda direita atual
+        await api.mover_e_redimensionar(area.x, anterior.y, direita - area.x, ALTURA);
+        // distância que a concha precisa andar até encostar na borda
+        const ret = concha.getBoundingClientRect();
+        concha.style.setProperty("--desloc", `${ret.left}px`);
+        await proximoQuadro();
+
+        // 2) anima
+        document.body.classList.add("indo");
+        await esperarTransicao(concha);
+
+        // 3) vira aba de verdade
+        document.body.classList.remove("indo");
+        document.body.classList.add("na-aba");
+        await api.mover_e_redimensionar(area.x, anterior.y + ALTURA / 2 - 45, 24, 90);
+      };
+
+      // Restaurar: o inverso.
+      document.getElementById("aba").onclick = async () => {
+        const area = await api.area_util();
+        const direita = anterior.x + anterior.largura;
+        await api.mover_e_redimensionar(area.x, anterior.y, direita - area.x, ALTURA);
+        document.body.classList.remove("na-aba");
+        document.body.classList.add("indo"); // começa "espremida" na borda
+        await proximoQuadro();
+        document.body.classList.remove("indo"); // transição de volta
+        await esperarTransicao(concha);
+        await api.mover_e_redimensionar(anterior.x, anterior.y, LARGURA, ALTURA);
+        atualizarInfo("\nAnimacao fluida?");
+      };
+
+      atualizarInfo();
+    }
+
+    // O pywebview avisa quando window.pywebview.api está pronto.
+    window.addEventListener("pywebviewready", iniciar);
+    setTimeout(() => { if (!window.pywebview) atualizarInfo(); }, 1500);
+  </script>
+</body>
+</html>

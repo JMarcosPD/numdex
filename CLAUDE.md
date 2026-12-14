@@ -1,0 +1,181 @@
+# CLAUDE.md — Numdex (nome provisório)
+
+Calculadora de desktop para Windows com visual de enciclopédia portátil retrô (estilo Pokédex da 1ª geração): uma "concha" vermelha que **abre como um livro**, com tela LCD verde, lente azul e LEDs.
+
+## Objetivo do projeto
+- Projeto de **portfólio** (GitHub) e de prática de **desenvolvimento com IA** (Claude Code).
+- O diferencial é o **visual e as animações**. Priorize o acabamento da interface em vez de recursos extras.
+- Prazo curto: siga a ordem de desenvolvimento abaixo e entregue um MVP antes dos bônus.
+
+## Sobre o desenvolvedor
+- Experiência sólida em **Python**; nível **básico** em HTML/CSS/JS.
+- Ao escrever JS/CSS: explique brevemente o "porquê" de técnicas menos óbvias (transform 3D, máquina de estados, variáveis CSS).
+- Prefira código simples e legível a soluções "espertas". Sem frameworks de front-end (nada de React/Vue).
+- Antes de mudanças grandes (nova dependência, reestruturação de pastas), pergunte primeiro.
+
+## Stack
+| Camada | Tecnologia |
+|---|---|
+| Interface | HTML + CSS puro + JavaScript (ES modules) |
+| Matemática | **math.js** configurado com `number: 'Fraction'` (frações exatas) |
+| Casca desktop | **pywebview `>=6.1`** (Python): janela `frameless`, `on_top`, `transparent`, `easy_drag=False` |
+| Empacotamento | **PyInstaller** (`--onefile --noconsole`) → `.exe` |
+| Persistência | `localStorage` (configurações, histórico, última conta) |
+| Atalho global | Win32 `RegisterHotKey` via `ctypes` (sem dependência pip, sem hook de teclado) |
+| Plataforma alvo | **Windows** (+ demo web no GitHub Pages) |
+
+## Decisões já tomadas
+- **Nunca usar `eval()`** para calcular. Toda expressão passa pelo math.js.
+- **Frações exatas**: `1/3 + 1/6` deve resultar em `1/2`. Exibir frações simples com caracteres (½, ¾) quando possível.
+- **Estados controlados por atributo**: o JS só troca `data-modo` no elemento raiz; o CSS faz as animações.
+  - Estados: `aberta` ⇄ `fechada` ⇄ `minimizada`.
+- **Marca própria**: o visual é inspirado na Pokédex (cores, formato, abertura), mas **sem** nome, logo, Pokébola ou qualquer marca registrada da Nintendo/Pokémon. O repositório é público.
+- Leitura do `localStorage` sempre dentro de `try/catch`, voltando aos valores padrão se falhar.
+- **Só `web/js/janela.js` fala com o pywebview** (`window.pywebview.api`). No navegador, as mesmas funções viram no-ops, e assim o mesmo código serve ao `.exe` e à demo web.
+- Durante qualquer transição, o elemento raiz recebe `data-animando="sim"` e a UI ignora cliques.
+- Respeitar `prefers-reduced-motion` (movimentos viram fades curtos).
+
+### Armadilhas do pywebview (não remover)
+- `webview.start(private_mode=False, storage_path=...)`: o padrão `private_mode=True` apaga o `localStorage`.
+- `webview.start(http_port=<porta fixa>)`: com porta aleatória, a origem muda e o `localStorage` se perde.
+- `easy_drag=False` + classe `pywebview-drag-region` só no plástico vermelho (senão qualquer clique arrasta a janela).
+- Na classe `Api`, guardar a janela em `self._janela` (com underline), porque atributos públicos são serializados pelo pywebview.
+- A área útil (sem a barra de tarefas) vem de `SystemParametersInfoW(SPI_GETWORKAREA)`, e não de `webview.screens`.
+
+### Técnica do "palco"
+A janela do SO é um retângulo e não acompanha o CSS. Antes de cada animação grande (abrir, minimizar, restaurar), o Python **aumenta a janela** para caber o movimento inteiro (a área extra fica transparente). O CSS anima e, no `transitionend`, a janela encolhe para o tamanho do estado final.
+
+## Especificação visual
+
+### Paleta
+| Uso | Cor |
+|---|---|
+| Vermelho principal | `#DC0A2D` |
+| Vermelho sombra/borda | `#8B0A1A` |
+| LCD fundo | `#9BBC0F` → `#8BAC0F` |
+| LCD texto | `#0F380F` / `#306230` |
+| Lente azul | radial `#7FD4FF` → `#1A6FD1` → `#0B3B7A` |
+| Botões escuros | `#2B2B2B` |
+
+- Fonte das telas: **Press Start 2P** ou **VT323**.
+- Plástico com volume: gradientes + `box-shadow` (externa para peso, `inset` para brilho e relevo).
+- LCD com scanlines (`repeating-linear-gradient`) e leve `text-shadow`.
+- Botões afundam no `:active` (`translateY(2px)` + sombra menor).
+
+### Fechada (estado inicial do app)
+- Capa vermelha (frente) com **lente azul + LEDs** no topo e **telinha LCD** mostrando números e símbolos (`+ − × ÷ ½ ¾ √ π`) **flutuando** (spans com variáveis CSS `--x`, `--dur`, `--delay`, `--rot`).
+- **Botão de abrir** estilizado (redondo/oval, com relevo e brilho pulsando de leve). Dobradiça cilíndrica na **lateral esquerda**.
+
+### Aberta (como um livro / celular dobrável)
+A capa gira para a esquerda; a janela **cresce para a esquerda** sem a concha "pular".
+- **Esquerda (verso da capa) = Painel multifunção:** LCD grande + fileira de botões de modo:
+  - `HIST`: últimas ~20 contas; clicar numa delas manda o resultado para a calculadora.
+  - `SCI`: teclas científicas (√, xʸ, π, sin/cos/tan, parênteses) que **inserem na expressão da direita**; o LCD da direita mostra `SCI` com esse modo ativo.
+  - `TUTO`: 3–4 telas de dicas, com texto "digitado" no LCD.
+  - `ANIM`: "protetor de tela" em pixel-art (marca própria, nada de Pokémon).
+  - `⚙`: configurações num menu retrô dentro do LCD.
+  - O modo escolhido fica salvo. Ao trocar: flicker do LCD + slide do conteúdo.
+- **Direita (corpo) = calculadora padrão:** 3 LEDs pequenos no topo; LCD principal (expressão + resultado); grade de 10 botões azuis = dígitos 0–9; operadores menores; `=` destacado; `C`, `⌫` e botão **minimizar**.
+
+### Animação de abrir
+- Container com `perspective`; `.cover` com `transform-origin: left center`, `transform-style: preserve-3d`.
+- Faces com `backface-visibility: hidden`; frente = capa externa, verso (`rotateY(180deg)`) = painel.
+- Aberta: `.cover { transform: rotateY(-180deg) }`, easing com overshoot `cubic-bezier(.68,-0.2,.27,1.25)`.
+- Sequência: botão afunda → LED pisca → capa "destrava" → gira → sombra some → as duas telas ligam (flicker) → boot `NUMDEX v1.0` → lente pulsa.
+- Fechar = animação inversa. A janela só encolhe no `transitionend` da capa.
+
+### Modo minimizado (aba lateral)
+- Minimizar: se aberta, **fecha como um livro** → janela vira palco → a concha **desliza para a borda esquerda** (leve inclinação) → ao encostar, **se espreme** até virar a pílula → a janela encolhe para o tamanho da aba.
+- Repouso: pílula pequena (~14×70px) com LED "respirando".
+- Hover: expande estilo "ilha dinâmica" e mostra o último resultado num mini LCD.
+- Arrastar move a aba para cima/baixo na borda esquerda (posição salva). Outras bordas + ímã = bônus.
+- Clique restaura: a pílula estica de volta na forma da concha e desliza até a última posição (com overshoot). Ela volta **fechada**, e a conta que estava lá **continua lá** ao abrir.
+- A aba é um `<button>` com `aria-label`.
+
+### Configurações (salvas no localStorage)
+```js
+const padrao = {
+  abaAtiva: true,          // false: minimizar só fecha a capa
+  lado: 'esquerda',        // MVP: só 'esquerda' (outras bordas = bônus)
+  pos: 50,                 // posição ao longo da borda, em %
+  autoMin: 0,              // segundos sem uso até minimizar (0 = desligado)
+  mostrarResultado: true,  // mostra último resultado na aba
+  modoPainel: 'HIST',      // 'HIST' | 'SCI' | 'TUTO' | 'ANIM' | 'CONFIG'
+  atalho: 'Ctrl+Alt+Space'
+};
+```
+
+### Atalho global
+- Padrão **`Ctrl+Alt+Espaço`**: `Ctrl+Alt+letra` = AltGr no teclado ABNT2 (roubaria `/`, `?`, `°`…), mas AltGr+Espaço não gera caractere. `Ctrl+Shift+Espaço` já é usado pelo VS Code e pelo Excel, e `Alt+Espaço` pelo Windows/PowerToys.
+- Alternativas no `⚙`: `Ctrl+Shift+Alt+C` e a tecla Calculadora do teclado (`VK_LAUNCH_APP2`). Se a combinação estiver ocupada, o LCD mostra `ATALHO OCUPADO`.
+- `atalho.py`: thread própria com laço `GetMessageW`; o `RegisterHotKey` precisa ser chamado **na mesma thread**. Com `WM_HOTKEY`, chama `evaluate_js("numdex.alternar()")`.
+
+## Estrutura de pastas
+A raiz do repositório é a própria pasta `CalcDex/`.
+```
+CalcDex/
+├── CLAUDE.md
+├── README.md
+├── requirements.txt
+├── .gitignore
+├── app.py                 # pywebview: janela + classe Api exposta ao JS
+├── atalho.py              # atalho global (RegisterHotKey via ctypes)
+├── .github/workflows/pages.yml   # publica web/ no GitHub Pages
+└── web/
+    ├── index.html
+    ├── testes.html        # testes de calculo.js rodando no navegador
+    ├── teste-janela.html  # checklist do passo 1 (python app.py --teste)
+    ├── vendor/math.min.js # math.js 14 (local, funciona offline)
+    ├── fonts/             # VT323 + Press Start 2P (OFL)
+    ├── css/
+    │   ├── base.css       # variáveis, cores, fontes
+    │   ├── dex.css        # corpo, capa, flip 3D
+    │   ├── telas.css      # LCD, scanlines, flutuação
+    │   ├── painel.css     # tela esquerda (modos)
+    │   └── aba.css        # modo minimizado
+    └── js/
+        ├── main.js        # ponto de entrada
+        ├── estado.js      # máquina de estados + config
+        ├── janela.js      # adaptador: pywebview (desktop) x navegador
+        ├── calculo.js     # integração com math.js, formatação de frações (sem DOM)
+        ├── ui.js          # botões, teclado físico
+        ├── painel.js      # modos da tela esquerda
+        ├── flutuantes.js  # símbolos da telinha
+        └── historico.js
+```
+
+## Ordem de desenvolvimento
+0. Preparação: git, `.gitignore`, `requirements.txt`, math.js e fontes locais.
+1. **Teste da janela no Windows** (risco técnico): `app.py` com pywebview `frameless` + `on_top` + `transparent`. Checklist: transparência, cliques, clique atravessando a área transparente, `on_top`, arrasto, `resize` com `fix_point`, `move`, teste de "palco", escala 125%, `localStorage` persistindo. Se a transparência falhar, avaliar Tauri **antes** de seguir.
+2. Visual estático: capa fechada, painel esquerdo e calculadora direita (sem animação), acertando proporções e cores.
+3. Abrir/fechar como livro (flip 3D + sequência + janela crescendo para a esquerda).
+4. Calculadora básica + frações com math.js (`testes.html` passando), entrada por clique e por teclado físico.
+5. Telinha com símbolos flutuando.
+6. Minimizar → aba → restaurar (palco, deslize, pílula, hover, arrasto) + painel com `HIST` e `⚙` + `autoMin` + atalho global.
+7. *(bônus)* Modos `SCI`, `TUTO`, `ANIM` do painel.
+8. Empacotar `.exe` (PyInstaller), publicar no GitHub Pages, gravar GIF (ScreenToGif) e escrever README.
+
+Passos 1–6 = MVP de portfólio.
+
+## Como rodar
+- Interface (desenvolvimento): abrir `web/index.html` com a extensão **Live Server** do VS Code.
+- Testes do cálculo: abrir `web/testes.html` no Live Server.
+- Desktop: `python -m venv .venv` → `.venv\Scripts\activate` → `pip install -r requirements.txt` → `python app.py`.
+- Build: `pyinstaller --onefile --noconsole --add-data "web;web" app.py`.
+
+## Convenções
+- Nomes de variáveis, funções e comentários em **português**.
+- CSS: variáveis em `:root` para cores e tamanhos. Nada de cores "soltas" fora de `base.css`.
+- Commits pequenos e descritivos, em português (ex.: `feat: flip 3D da capa`).
+- Ao terminar cada passo da ordem de desenvolvimento, atualizar a seção **Status** abaixo.
+
+## Status
+- [x] 0. Preparação (git, estrutura, math.js 14.9.1 e fontes locais)
+- [ ] 1. Teste da janela no Windows (**pendente: instalar Python 3.12+**)
+- [ ] 2. Visual estático
+- [ ] 3. Abrir/fechar como livro
+- [ ] 4. Calculadora básica + frações
+- [ ] 5. Telinha flutuante
+- [ ] 6. Minimizar/aba/restaurar + painel (HIST, ⚙) + atalho
+- [ ] 7. Painel: SCI, TUTO, ANIM
+- [ ] 8. Build, Pages, GIF e README
