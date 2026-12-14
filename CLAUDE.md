@@ -67,7 +67,7 @@ Calculadora de desktop para Windows com visual de enciclopédia portátil retrô
 - Com o vidro, a **área transparente captura cliques** (não atravessam para o desktop). A janela do SO deve ter só o tamanho do que está desenhado, daí a técnica do palco.
 - O pywebview cria a janela menor que o pedido (desconta uma moldura inexistente: 344×481 em vez de 360×520). `preparar_janela()` chama `resize` de novo na partida para corrigir.
 - `resize(..., fix_point=FixPoint.NORTH | FixPoint.EAST)` funciona: a janela cresce para a esquerda com a borda direita parada. Se a concha estiver perto da borda esquerda da tela, não há espaço (x negativo): ao abrir, o JS deve primeiro deslocar a janela para a direita.
-- **Ícone:** `webview.start(icon='icone.ico')` funciona no Windows (a doc diz só GTK/QT). Mesmo assim a barra de tarefas mostrava o ícone do Python, porque o Windows agrupa o botão pelo `python.exe`: `app.py` chama `SetCurrentProcessExplicitAppUserModelID` antes de criar a janela. O `.ico` tem PNGs embutidos (16–256 px) e foi recortado de uma imagem com fundo cinza.
+- **Ícones (dois, de propósito):** `icone-barra.ico` (traço grosso, legível em 16 px) é o da **janela/barra de tarefas**: `webview.start(icon=...)` funciona no Windows (a doc diz só GTK/QT). `icone.ico` (mais detalhado, bom de 32 px para cima) é o do **`.exe`/área de trabalho**, via `pyinstaller --icon`. Mesmo com o ícone da janela certo, a barra de tarefas mostrava o do Python, porque o Windows agrupa o botão pelo `python.exe`: `app.py` chama `SetCurrentProcessExplicitAppUserModelID` antes de criar a janela. Os `.ico` têm PNGs embutidos (16–256 px), recortados de imagens com fundo claro (rotina com `System.Drawing` via pythonnet, sem Pillow); `Icon.ToBitmap()` do .NET não decodifica esse formato (mostra ruído), mas o Windows sim.
 - `.venv\Scripts\python.exe` é só um lançador: a janela fica num processo filho (relevante para scripts de teste que procuram a janela por PID).
 
 ### Técnica do "palco"
@@ -110,7 +110,7 @@ A capa gira para a esquerda; a janela **cresce para a esquerda** sem a concha "p
   - `SCI`: teclas científicas (√, xʸ, π, sin/cos/tan, parênteses) que **inserem na expressão da direita**; o LCD da direita mostra `SCI` com esse modo ativo.
   - `TUTO`: 3–4 telas de dicas, com texto "digitado" no LCD.
   - `ANIM`: "protetor de tela" em pixel-art (marca própria, nada de Pokémon).
-  - `⚙` (botão **CFG**): configurações num menu retrô dentro do LCD (clicar na linha avança o valor).
+  - `⚙` (botão **CFG**): configurações num menu retrô dentro do LCD (clicar na linha avança o valor). A última linha, **SAIR**, só existe no app de desktop: o 1º clique pede confirmação (`CONFIRMA?`, vale 3 s), o 2º fecha o app (`Api.sair()`).
   - O modo escolhido fica salvo. Ao trocar: flicker do LCD + slide do conteúdo.
 - **Direita (corpo) = calculadora padrão:** 3 LEDs pequenos no topo; LCD principal (expressão + resultado); grade de 10 botões azuis = dígitos 0–9; operadores menores; `=` destacado; `C`, `⌫` e botão **minimizar**.
 
@@ -157,7 +157,8 @@ CalcDex/
 ├── .gitignore
 ├── app.py                 # pywebview: janela + classe Api exposta ao JS
 ├── atalho.py              # atalho global (RegisterHotKey via ctypes)
-├── icone.ico              # ícone do app (janela/barra de tarefas e .exe); 16 a 256 px, fundo transparente
+├── icone.ico              # ícone do .exe / área de trabalho (detalhado); 16 a 256 px, fundo transparente
+├── icone-barra.ico        # ícone da janela / barra de tarefas (traço grosso, legível em 16 px)
 ├── .github/workflows/pages.yml   # publica web/ no GitHub Pages
 └── web/
     ├── index.html
@@ -208,7 +209,7 @@ Passos 1–6 = MVP de portfólio.
 - Desktop: `python -m venv .venv` → `.venv\Scripts\activate` → `pip install -r requirements.txt` → `python app.py`.
 - Ver cada estado visual: `python app.py --modo=aberta` (ou `--modo=fechada`). No navegador: `index.html?modo=aberta&fundo=1`.
 - Medidas: cada face = 300×500 px; janela fechada 360×560, aberta 660×560 (margem de 30 px). `--escala` em `base.css` escala tudo (via `zoom`), mas `LARGURA_*`/`ALTURA_JANELA` em `app.py` precisam acompanhar.
-- Build: `pyinstaller --onefile --noconsole --name Numdex --icon icone.ico --add-data "web;web" --add-data "icone.ico;." app.py` (gera `dist\Numdex.exe`, ~14 MB, abre em ~4,5 s: o `--onefile` extrai tudo numa pasta temporária a cada abertura). Testado: ver "Estado atual".
+- Build: `pyinstaller --onefile --noconsole --name Numdex --icon icone.ico --add-data "web;web" --add-data "icone-barra.ico;." app.py` (gera `dist\Numdex.exe`, ~14 MB, abre em ~4,5 s: o `--onefile` extrai tudo numa pasta temporária a cada abertura). Testado: ver "Estado atual".
 
 ## Convenções
 - Nomes de variáveis, funções e comentários em **português**.
@@ -231,8 +232,7 @@ Passos 1–6 = MVP de portfólio.
 - **MVP (passos 1–6) completo e o `.exe` (PyInstaller) testado**: 31 verificações no app empacotado (calculadora e frações, arrasto da janela com mouse real, minimizar → aba → hover → arrasto da aba → clique para restaurar, atalho global, ícone, `localStorage` entre execuções). Scripts de teste ficam fora do repositório (CDP na porta 9444; usar outro `APPDATA` para não mexer nas configurações reais).
 - **Passo 7 (SCI/TUTO/ANIM) adiado de propósito** (hoje "EM BREVE" em `painel.js`); o usuário quer voltar a ele depois do passo 8. Para o SCI: `sqrt`/`sin`/`cos`/`tan` não aceitam Fraction no math.js (converter para `number`); `calculo.js` já aceita `π` e `√` na entrada.
 - **Próximo: passo 8** — GitHub Pages (`.github/workflows/pages.yml`), GIF (ScreenToGif), README, criar o repositório no GitHub.
-- **ANTES DO PRIMEIRO `git push`:** decidir sobre o `icone.ico`, que tem desenho de **Pokébola** (contraria a regra de marca própria acima; o repositório será público e o histórico fica). Ainda não há remoto.
-- **Não existe jeito de fechar o app pela interface** (`Api.sair()` existe, mas nada o chama): só pela barra de tarefas, Alt+F4 ou Gerenciador de Tarefas. Provável solução: linha `SAIR` no ⚙ (CFG).
+- **ANTES DO PRIMEIRO `git push`:** os ícones atuais já **não** têm Pokébola, mas os commits locais `6557f25` e `d08fd98` guardam duas versões antigas com Pokébola no histórico (e o repositório será público). Se ainda não há remoto, dá para reescrever o histórico local (juntar/limpar esses commits) antes do primeiro push; decisão do usuário. Ainda não há remoto.
 - **Fechar normalmente grava o `localStorage`; matar o processo (`taskkill /F`, Gerenciador) perde as últimas alterações** (o Chromium grava em lotes).
 - Ainda **não testado**: escala do Windows em 125% (o PC de desenvolvimento está em 100%, tela 1366x768).
 - Atalho global: `Ctrl+Alt+Espaço` (padrão) está **ocupado** no PC de desenvolvimento (o CFG avisa `ATALHO OCUPADO`). `Ctrl+Shift+A` foi adicionado como opção do CFG e registra aqui, mas **rouba a combinação de todos os apps** enquanto o Numdex roda (Chrome/Edge: buscar abas; Firefox: Add-ons; Word: maiúsculas; VS Code: comentário em bloco; Teams/Asana/Adobe também a usam). Por isso não virou padrão; decisão do usuário.
