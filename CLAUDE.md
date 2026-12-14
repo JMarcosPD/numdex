@@ -104,7 +104,7 @@ A capa gira para a esquerda; a janela **cresce para a esquerda** sem a concha "p
   - `SCI`: teclas científicas (√, xʸ, π, sin/cos/tan, parênteses) que **inserem na expressão da direita**; o LCD da direita mostra `SCI` com esse modo ativo.
   - `TUTO`: 3–4 telas de dicas, com texto "digitado" no LCD.
   - `ANIM`: "protetor de tela" em pixel-art (marca própria, nada de Pokémon).
-  - `⚙`: configurações num menu retrô dentro do LCD.
+  - `⚙` (botão **CFG**): configurações num menu retrô dentro do LCD (clicar na linha avança o valor).
   - O modo escolhido fica salvo. Ao trocar: flicker do LCD + slide do conteúdo.
 - **Direita (corpo) = calculadora padrão:** 3 LEDs pequenos no topo; LCD principal (expressão + resultado); grade de 10 botões azuis = dígitos 0–9; operadores menores; `=` destacado; `C`, `⌫` e botão **minimizar**.
 
@@ -154,25 +154,29 @@ CalcDex/
 ├── .github/workflows/pages.yml   # publica web/ no GitHub Pages
 └── web/
     ├── index.html
-    ├── testes.html        # testes de calculo.js rodando no navegador
+    ├── testes.html        # roda os casos de calculo.js no navegador (38 casos)
     ├── teste-janela.html  # checklist do passo 1 (python app.py --teste)
     ├── vendor/math.min.js # math.js 14 (local, funciona offline)
     ├── fonts/             # VT323 + Press Start 2P (OFL)
     ├── css/
     │   ├── base.css       # variáveis, cores, fontes
-    │   ├── dex.css        # corpo, capa, flip 3D
-    │   ├── telas.css      # LCD, scanlines, flutuação
+    │   ├── dex.css        # corpo, capa, flip 3D e sequência de abrir/fechar
+    │   ├── telas.css      # LCD, scanlines, telinha viva (flutuar/agitar/vibrar/explodir)
     │   ├── painel.css     # tela esquerda (modos)
-    │   └── aba.css        # modo minimizado
+    │   └── aba.css        # minimizar/restaurar e a pílula
     └── js/
-        ├── main.js        # ponto de entrada
-        ├── estado.js      # máquina de estados + config
-        ├── janela.js      # adaptador: pywebview (desktop) x navegador
-        ├── calculo.js     # integração com math.js, formatação de frações (sem DOM)
-        ├── ui.js          # botões, teclado físico
-        ├── painel.js      # modos da tela esquerda
-        ├── flutuantes.js  # símbolos da telinha
-        └── historico.js
+        ├── main.js        # ponto de entrada: liga botões, atalho e window.numdex
+        ├── estado.js      # máquina de estados (abrir/fechar) e helpers de transição
+        ├── config.js      # configurações no localStorage (try/catch + padrão)
+        ├── movimento.js   # prefers-reduced-motion -> <html data-reduzir> (+ ?movimento=1)
+        ├── janela.js      # ÚNICO que fala com o pywebview; no-op/página no navegador
+        ├── calculo.js     # math.js (Fraction) + aplicarTecla; sem DOM
+        ├── casos-teste.js # casos usados por testes.html (e rodáveis no Node)
+        ├── ui.js          # botões, teclado físico, LCD da calculadora
+        ├── historico.js   # histórico (20) e última conta
+        ├── painel.js      # tela da esquerda: HIST, CFG (SCI/TUTO/ANIM = "EM BREVE")
+        ├── flutuantes.js  # telinha viva da capa e LED que agita/explode
+        └── aba.js         # minimizar, restaurar, hover, arrasto e autoMin
 ```
 
 ## Ordem de desenvolvimento
@@ -190,7 +194,10 @@ Passos 1–6 = MVP de portfólio.
 
 ## Como rodar
 - Interface (desenvolvimento): abrir `web/index.html` com a extensão **Live Server** do VS Code.
-- Testes do cálculo: abrir `web/testes.html` no Live Server.
+- Testes do cálculo: abrir `web/testes.html` no Live Server (esperado: 38/38).
+- Abrir num navegador **de verdade** (não no painel do VS Code): a concha aberta tem 660 px e fica cortada em painéis estreitos.
+- Animações: se o Windows estiver com "Mostrar animações" desligado, tudo vira fade. Forçar: `index.html?movimento=1` ou `CFG → ANIMAÇÕES → SEMPRE`.
+- Node.js (opcional) só serve para checar JS (`node --check arquivo.js`) e rodar os casos de teste fora do navegador.
 - Desktop: `python -m venv .venv` → `.venv\Scripts\activate` → `pip install -r requirements.txt` → `python app.py`.
 - Ver cada estado visual: `python app.py --modo=aberta` (ou `--modo=fechada`). No navegador: `index.html?modo=aberta&fundo=1`.
 - Medidas: cada face = 300×500 px; janela fechada 360×560, aberta 660×560 (margem de 30 px). `--escala` em `base.css` escala tudo (via `zoom`), mas `LARGURA_*`/`ALTURA_JANELA` em `app.py` precisam acompanhar.
@@ -212,3 +219,11 @@ Passos 1–6 = MVP de portfólio.
 - [x] 6. Minimizar/aba/restaurar + painel (HIST, CFG) + atalho (testado no app real: palco, aba, hover, arrasto, autoMin e atalho global; `Ctrl+Alt+Espaço` estava ocupado no PC de desenvolvimento)
 - [ ] 7. Painel: SCI, TUTO, ANIM
 - [ ] 8. Build, Pages, GIF e README
+
+### Estado atual e pendências (para retomar em outro chat)
+- **MVP (passos 1–6) completo.** Próximo: passo 7 (bônus SCI/TUTO/ANIM, hoje "EM BREVE" em `painel.js`) ou pular para o 8 (build, Pages, GIF, README).
+- Ainda **não testado**: escala do Windows em 125% (o PC de desenvolvimento está em 100%, tela 1366x768), hover/arrasto da aba com mouse real no `.exe` (testados só no navegador), `PyInstaller`.
+- O `Ctrl+Alt+Espaço` padrão está **ocupado** no PC de desenvolvimento; decidir se o padrão muda (hoje o CFG avisa `ATALHO OCUPADO` e permite trocar).
+- Para o modo SCI: `sqrt`/`sin`/`cos`/`tan` não aceitam Fraction no math.js (converter para `number`); `calculo.js` já aceita `π` e `√` na entrada.
+- Teste de ponta a ponta sem mexer à mão: ver "Armadilhas da aba e do atalho" (CDP no WebView2 na porta 9444). Scripts de teste ficam fora do repositório.
+- Os commits seguem em português e terminam com a linha `Co-Authored-By`.
