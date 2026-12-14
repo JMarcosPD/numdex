@@ -124,7 +124,29 @@ const linhasConfig = [
     valor: () => (movimentoForcado() ? "SEMPRE" : "SISTEMA"),
     alternar: () => forcarMovimento(!movimentoForcado()),
   },
+  {
+    // Dois cliques de propósito: o primeiro pede confirmação (3 s), o segundo fecha o app.
+    // Só existe no app de desktop: no navegador (demo) não há janela para fechar.
+    rotulo: "SAIR",
+    soDesktop: true,
+    valor: () => (confirmandoSair ? "CONFIRMA?" : "FECHAR"),
+    alternar: async () => {
+      if (confirmandoSair) return janela.sair();
+      confirmandoSair = true;
+      clearTimeout(temporizadorSair);
+      temporizadorSair = setTimeout(() => {
+        confirmandoSair = false;
+        desenhar();
+      }, 3000);
+    },
+  },
 ];
+
+/** As linhas que aparecem agora (ver `soDesktop`: avaliado a cada desenho, pois o pywebview chega depois da página). */
+const linhasVisiveis = () => linhasConfig.filter((l) => !l.soDesktop || janela.ehDesktop());
+
+let confirmandoSair = false;
+let temporizadorSair = 0;
 
 let temporizadorAviso = 0;
 function mostrarAviso(texto) {
@@ -138,13 +160,14 @@ function mostrarAviso(texto) {
 }
 
 function desenharConfig() {
-  selecao = Math.min(selecao, linhasConfig.length - 1);
+  const linhas = linhasVisiveis();
+  selecao = Math.min(selecao, linhas.length - 1);
 
   const titulo = criar("div", "painel-titulo");
   titulo.append(criar("span", "", "CONFIGURAÇÕES"));
 
   const lista = criar("ul", "painel-lista");
-  linhasConfig.forEach((linha, indice) => {
+  linhas.forEach((linha, indice) => {
     const li = criar("li", indice === selecao ? "selecionado" : "");
     li.append(criar("span", "conta", linha.rotulo), criar("span", "valor", linha.valor()));
     li.addEventListener("click", async () => {
@@ -203,7 +226,7 @@ for (const botao of botoesModo) {
 }
 
 function mover(delta) {
-  const total = modo === "HIST" ? historico.todos().length : modo === "CONFIG" ? linhasConfig.length : 0;
+  const total = modo === "HIST" ? historico.todos().length : modo === "CONFIG" ? linhasVisiveis().length : 0;
   if (total === 0) return;
   selecao = Math.min(Math.max(0, selecao + delta), total - 1);
   desenhar();

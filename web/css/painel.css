@@ -51,7 +51,7 @@
   align-items: baseline;
   padding: 1px 4px;
   font-size: 21px;
-  line-height: 24px;
+  line-height: 22px;   /* 22 (e não 24): com a linha SAIR são 6 itens + o aviso no rodapé do CFG */
 }
 
 .painel-lista .conta { color: var(--lcd-texto-fraco); }

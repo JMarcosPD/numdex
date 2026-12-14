@@ -136,6 +136,17 @@ export function quandoPronto(funcao) {
   else window.addEventListener("pywebviewready", funcao, { once: true });
 }
 
+/** Fecha o app (o pywebview destrói a janela e o processo termina). No navegador não há o que fechar. */
+export async function sair() {
+  const a = api();
+  if (!a) return;
+  try {
+    await a.sair();
+  } catch {
+    // a janela some antes de a resposta chegar: é o esperado
+  }
+}
+
 /** Traz a janela para a frente e dá foco a ela (depois de chamada pelo atalho global). */
 export async function focar() {
   const a = api();
