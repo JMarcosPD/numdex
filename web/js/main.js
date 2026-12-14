@@ -1,9 +1,10 @@
-// main.js — ponto de entrada.
+// main.js — ponto de entrada: liga os botões à máquina de estados.
 //
-// TEMPORÁRIO (passo 2, visual estático): permite ver cada estado pela URL
+// Atalhos de desenvolvimento (só mudam o estado visual, sem animar):
 //   index.html?modo=aberta     |   index.html?modo=fechada
 //   index.html?fundo=1         -> fundo cinza, só para avaliar sombras e contornos
-// A máquina de estados de verdade (estado.js) entra no passo 3.
+
+import { abrir, fechar, alternar } from "./estado.js";
 
 const parametros = new URLSearchParams(location.search);
 const dex = document.getElementById("dex");
@@ -16,3 +17,10 @@ if (modo === "aberta" || modo === "fechada") {
 if (parametros.get("fundo")) {
   document.documentElement.classList.add("dev-fundo");
 }
+
+document.querySelector(".botao-abrir").addEventListener("click", abrir);
+// Por enquanto "minimizar" só fecha a capa; a aba lateral entra no passo 6.
+document.querySelector(".botao-min").addEventListener("click", fechar);
+
+// O atalho global (passo 6) vai chamar numdex.alternar() via evaluate_js.
+window.numdex = { abrir, fechar, alternar };

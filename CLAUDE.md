@@ -188,7 +188,7 @@ Passos 1–6 = MVP de portfólio.
 - [x] 0. Preparação (git, estrutura, math.js 14.9.1 e fontes locais)
 - [x] 1. Teste da janela no Windows (Python 3.14, pywebview 6.2.1: transparência, cliques, arrasto, resize com ponto fixo e `localStorage` OK; pywebview mantido, Tauri descartado)
 - [x] 2. Visual estático (capa fechada, painel HIST, calculadora; estados por `data-modo`, sem transição ainda)
-- [ ] 3. Abrir/fechar como livro
+- [~] 3. Abrir/fechar como livro (implementado: `estado.js`, `janela.js`, sequência em `dex.css`; falta validar a olho no `.exe`/janela real, inclusive escala 125%)
 - [ ] 4. Calculadora básica + frações
 - [ ] 5. Telinha viva (flutuar + LED que agita/explode)
 - [ ] 6. Minimizar/aba/restaurar + painel (HIST, ⚙) + atalho

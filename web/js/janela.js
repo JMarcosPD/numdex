@@ -1,0 +1,36 @@
+// janela.js — ÚNICO arquivo que fala com o pywebview (window.pywebview.api).
+//
+// No navegador (Live Server / GitHub Pages) `window.pywebview` não existe, então
+// todas as funções aqui viram "no-ops" (não fazem nada) e o resto do código não
+// precisa saber onde está rodando.
+
+// Mesmos valores de app.py (LARGURA_FECHADA / LARGURA_ABERTA / ALTURA_JANELA).
+// Se mudar lá, mude aqui.
+const LARGURA_FECHADA = 360;
+const LARGURA_ABERTA = 660;
+const ALTURA_JANELA = 560;
+
+const api = () => window.pywebview?.api;
+
+/** Cresce a janela para a ESQUERDA (a borda direita fica parada). */
+export async function crescerParaAberta() {
+  const a = api();
+  if (!a) return;
+
+  const delta = LARGURA_ABERTA - LARGURA_FECHADA;
+  const [pos, area] = await Promise.all([a.posicao(), a.area_util()]);
+
+  // Perto da borda esquerda da tela não há espaço para crescer (x ficaria negativo):
+  // primeiro empurramos a janela para a direita.
+  if (pos.x - delta < area.x) {
+    await a.mover(area.x + delta, pos.y);
+  }
+  await a.redimensionar(LARGURA_ABERTA, ALTURA_JANELA, "direita");
+}
+
+/** Volta ao tamanho da capa fechada, também com a borda direita parada. */
+export async function encolherParaFechada() {
+  const a = api();
+  if (!a) return;
+  await a.redimensionar(LARGURA_FECHADA, ALTURA_JANELA, "direita");
+}
