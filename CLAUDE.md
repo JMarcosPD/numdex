@@ -159,7 +159,8 @@ CalcDex/
 ├── atalho.py              # atalho global (RegisterHotKey via ctypes)
 ├── icone.ico              # ícone do .exe / área de trabalho (detalhado); 16 a 256 px, fundo transparente
 ├── icone-barra.ico        # ícone da janela / barra de tarefas (traço grosso, legível em 16 px)
-├── .github/workflows/pages.yml   # publica web/ no GitHub Pages
+├── docs/img/              # capturas do README (fechada, aberta, configuracoes, aba)
+├── .github/workflows/pages.yml   # publica web/ no GitHub Pages (precisa ativar Pages = GitHub Actions)
 └── web/
     ├── index.html
     ├── testes.html        # roda os casos de calculo.js no navegador (38 casos)
@@ -226,12 +227,12 @@ Passos 1–6 = MVP de portfólio.
 - [x] 5. Telinha viva (flutuantes.js + telas.css; clique rápido, segurar, explodir e números novos testados no Chromium)
 - [x] 6. Minimizar/aba/restaurar + painel (HIST, CFG) + atalho (testado no app real: palco, aba, hover, arrasto, autoMin e atalho global; `Ctrl+Alt+Espaço` estava ocupado no PC de desenvolvimento)
 - [ ] 7. Painel: SCI, TUTO, ANIM
-- [ ] 8. Build, Pages, GIF e README
+- [~] 8. Build, Pages, GIF e README (feitos: build testado, README com capturas, workflow do Pages; faltam: criar o repositório/push, ativar o Pages, GIF, licença)
 
 ### Estado atual e pendências (para retomar em outro chat)
 - **MVP (passos 1–6) completo e o `.exe` (PyInstaller) testado**: 31 verificações no app empacotado (calculadora e frações, arrasto da janela com mouse real, minimizar → aba → hover → arrasto da aba → clique para restaurar, atalho global, ícone, `localStorage` entre execuções). Scripts de teste ficam fora do repositório (CDP na porta 9444; usar outro `APPDATA` para não mexer nas configurações reais).
 - **Passo 7 (SCI/TUTO/ANIM) adiado de propósito** (hoje "EM BREVE" em `painel.js`); o usuário quer voltar a ele depois do passo 8. Para o SCI: `sqrt`/`sin`/`cos`/`tan` não aceitam Fraction no math.js (converter para `number`); `calculo.js` já aceita `π` e `√` na entrada.
-- **Próximo: passo 8** — GitHub Pages (`.github/workflows/pages.yml`), GIF (ScreenToGif), README, criar o repositório no GitHub.
+- **Próximo: terminar o passo 8** — criar o repositório público no GitHub (não há `gh` neste PC; o usuário cria vazio e passa a URL), `git remote add origin` + `git push -u origin main`, ativar Settings > Pages > Source = GitHub Actions (o `pages.yml` já existe), gravar o GIF (ScreenToGif) para o topo do README, escolher a licença (ainda não há `LICENSE`; math.js é Apache-2.0, fontes OFL). O README já existe (com capturas em `docs/img/`, geradas por CDP com fundo transparente).
 - **ANTES DO PRIMEIRO `git push`:** os ícones atuais já **não** têm Pokébola, mas os commits locais `6557f25` e `d08fd98` guardam duas versões antigas com Pokébola no histórico (e o repositório será público). Se ainda não há remoto, dá para reescrever o histórico local (juntar/limpar esses commits) antes do primeiro push; decisão do usuário. Ainda não há remoto.
 - **Fechar normalmente grava o `localStorage`; matar o processo (`taskkill /F`, Gerenciador) perde as últimas alterações** (o Chromium grava em lotes).
 - Ainda **não testado**: escala do Windows em 125% (o PC de desenvolvimento está em 100%, tela 1366x768).
