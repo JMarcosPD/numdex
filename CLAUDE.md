@@ -71,7 +71,13 @@ A janela do SO é um retângulo e não acompanha o CSS. Antes de cada animação
 
 ### Fechada (estado inicial do app)
 - Capa vermelha (frente) com **lente azul + LEDs** no topo e **telinha LCD** mostrando números e símbolos (`+ − × ÷ ½ ¾ √ π`) **flutuando** (spans com variáveis CSS `--x`, `--dur`, `--delay`, `--rot`).
-- **Botão de abrir** estilizado (redondo/oval, com relevo e brilho pulsando de leve). Dobradiça cilíndrica na **lateral esquerda**.
+- **Botão de abrir**: triângulo amarelo na borda livre da capa, apontando para a esquerda (direção em que ela gira). Dobradiça cilíndrica na **lateral esquerda**.
+- **A telinha é "viva"** (passo 5): os símbolos ficam sempre à deriva, devagar. O **LED vermelho da moldura** é um `<button aria-label="Bagunçar números">` com estes gestos:
+  - **Clique rápido** (soltar em menos de ~400 ms): os símbolos **agitam e aceleram** por ~2,5 s e depois voltam ao ritmo calmo.
+  - **Clicar e segurar**: os símbolos **param de flutuar e vibram**, com a vibração e o brilho do LED crescendo. **Após 3 s segurando, explodem**: voam para fora da tela e somem. Em seguida entram **números novos** (sorteados), que voltam a flutuar.
+  - **Soltar antes dos 3 s** cancela: a vibração para e eles retomam a flutuação.
+  - Tudo funciona só na capa fechada. Ao abrir, a animação pausa (a telinha some junto com a capa).
+  - Implementação: `data-tela="flutuando | agitado | vibrando | explodindo | entrando"` no `.lcd-capa`; o CSS anima cada estado a partir das variáveis de cada símbolo (`--x --y --rot --dur --delay`, mais `--dx --dy` para a direção da explosão, sorteadas pelo JS em `flutuantes.js`). `prefers-reduced-motion`: sem vibração nem explosão (só um fade).
 
 ### Aberta (como um livro / celular dobrável)
 A capa gira para a esquerda; a janela **cresce para a esquerda** sem a concha "pular".
@@ -157,7 +163,7 @@ CalcDex/
 2. Visual estático: capa fechada, painel esquerdo e calculadora direita (sem animação), acertando proporções e cores.
 3. Abrir/fechar como livro (flip 3D + sequência + janela crescendo para a esquerda).
 4. Calculadora básica + frações com math.js (`testes.html` passando), entrada por clique e por teclado físico.
-5. Telinha com símbolos flutuando.
+5. Telinha viva: símbolos flutuando + LED vermelho clicável (agitar / segurar → vibrar → explodir → números novos).
 6. Minimizar → aba → restaurar (palco, deslize, pílula, hover, arrasto) + painel com `HIST` e `⚙` + `autoMin` + atalho global.
 7. *(bônus)* Modos `SCI`, `TUTO`, `ANIM` do painel.
 8. Empacotar `.exe` (PyInstaller), publicar no GitHub Pages, gravar GIF (ScreenToGif) e escrever README.
@@ -184,7 +190,7 @@ Passos 1–6 = MVP de portfólio.
 - [x] 2. Visual estático (capa fechada, painel HIST, calculadora; estados por `data-modo`, sem transição ainda)
 - [ ] 3. Abrir/fechar como livro
 - [ ] 4. Calculadora básica + frações
-- [ ] 5. Telinha flutuante
+- [ ] 5. Telinha viva (flutuar + LED que agita/explode)
 - [ ] 6. Minimizar/aba/restaurar + painel (HIST, ⚙) + atalho
 - [ ] 7. Painel: SCI, TUTO, ANIM
 - [ ] 8. Build, Pages, GIF e README
