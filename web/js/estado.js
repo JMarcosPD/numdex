@@ -8,11 +8,10 @@
 //   data-animando = "sim" durante qualquer transição (a UI ignora cliques)
 
 import * as janela from "./janela.js";
+import { reduzido } from "./movimento.js";
 
 const dex = document.getElementById("dex");
 const capa = dex.querySelector(".capa");
-
-const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // Tempos (ms). Devem combinar com --t-giro e as animações em dex.css.
 const T_DESTRAVAR = 450;
@@ -24,7 +23,7 @@ const espera = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Espera a capa terminar de girar (evento transitionend, com rede de segurança). */
 function esperarGiro() {
-  if (reduzirMovimento.matches) return espera(T_REDUZIDO);
+  if (reduzido()) return espera(T_REDUZIDO);
 
   return new Promise((resolve) => {
     let resolvido = false;

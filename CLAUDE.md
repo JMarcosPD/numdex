@@ -42,6 +42,8 @@ Calculadora de desktop para Windows com visual de enciclopédia portátil retrô
 - Elementos em `translateZ(-1px)` **não recebem cliques** no Chromium. Por isso `.corpo` só recua durante a animação e volta a `transform: none` com a concha aberta e parada (`dex.css`).
 - A concha aberta tem 660 px de largura; num navegador mais estreito (ex.: painel do VS Code) o painel esquerdo fica cortado. Testar em aba normal do navegador.
 
+- **Movimento reduzido:** `movimento.js` põe `<html data-reduzir>` quando o sistema pede menos animação, e o CSS usa `html[data-reduzir] { ... }` (CSS aninhado) em vez de `@media`. No Windows, "Mostrar animações no Windows" desligado = tudo fica parado/em fade. Para ver as animações mesmo assim: `index.html?movimento=1` (salvo no localStorage; `?movimento=0` desfaz). Uma opção em `⚙` pode substituir isso no passo 6.
+
 ### Armadilhas do pywebview (não remover)
 - `webview.start(private_mode=False, storage_path=...)`: o padrão `private_mode=True` apaga o `localStorage`.
 - `webview.start(http_port=<porta fixa>)`: com porta aleatória, a origem muda e o `localStorage` se perde.

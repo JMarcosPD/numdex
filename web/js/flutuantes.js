@@ -44,21 +44,60 @@ function sortearRotacao(simbolo) {
   simbolo.style.setProperty("--rot", `${Math.round(sortear(-14, 14))}deg`);
 }
 
-/** Direção da explosão: um ângulo qualquer, longe o bastante para sair da telinha. */
+/**
+ * Direção da explosão: a bomba está no CENTRO da telinha, então cada símbolo é
+ * empurrado para longe do centro, na linha que liga o centro até ele
+ * (com um pouco de aleatoriedade, para não parecer uma régua).
+ * --dx/--dy são para onde ele chega ao fim: longe o bastante para sair da tela.
+ */
 function sortearDirecao(simbolo) {
-  const angulo = sortear(0, Math.PI * 2);
-  const distancia = sortear(220, 320);
+  // offsetLeft/offsetTop = onde o símbolo está parado (a animação não altera isso)
+  const dx = simbolo.offsetLeft + simbolo.offsetWidth / 2 - lcd.clientWidth / 2;
+  const dy = simbolo.offsetTop + simbolo.offsetHeight / 2 - lcd.clientHeight / 2;
+
+  // Atan2 dá o ângulo do centro até o símbolo. Se estiver bem no centro, sorteia um.
+  const base = Math.hypot(dx, dy) < 4 ? sortear(0, Math.PI * 2) : Math.atan2(dy, dx);
+  const angulo = base + sortear(-0.3, 0.3);
+  const distancia = sortear(260, 360);
+
   simbolo.style.setProperty("--dx", `${Math.round(Math.cos(angulo) * distancia)}px`);
   simbolo.style.setProperty("--dy", `${Math.round(Math.sin(angulo) * distancia)}px`);
 }
 
-/** Números novos. Símbolos mais à direita ficam com um dígito só (senão passariam da borda). */
-function sortearNumeros() {
+const SIMBOLOS_NOVOS = ["+", "−", "×", "÷", "½", "¼", "¾", "π", "√", "="];
+
+/** Embaralha uma cópia da lista (Fisher-Yates: troca cada posição com uma sorteada). */
+function embaralhar(lista) {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+/**
+ * Conteúdo novo: metade símbolos (sem repetir) e metade números, em posições
+ * misturadas. Números de dois dígitos só nas posições da esquerda (à direita
+ * passariam da borda da telinha).
+ */
+function sortearConteudo() {
+  const digito = () => Math.floor(Math.random() * 10);
+  const qtdSimbolos = Math.ceil(simbolos.length / 2);
+  const escolhidos = embaralhar(SIMBOLOS_NOVOS).slice(0, qtdSimbolos);
+  const ehSimbolo = embaralhar(simbolos.map((_, i) => i < qtdSimbolos));
+
+  return simbolos.map((_, i) => {
+    if (ehSimbolo[i]) return escolhidos.pop();
+    const dois = posicoes[i].x <= 62 && Math.random() < 0.4;
+    return dois ? `${1 + Math.floor(Math.random() * 9)}${digito()}` : String(digito());
+  });
+}
+
+function sortearNovosSimbolos() {
+  const conteudo = sortearConteudo();
   simbolos.forEach((simbolo, i) => {
-    const cabeDois = posicoes[i].x <= 62;
-    const dois = cabeDois && Math.random() < 0.35;
-    const digito = () => Math.floor(Math.random() * 10);
-    simbolo.textContent = dois ? `${1 + Math.floor(Math.random() * 9)}${digito()}` : String(digito());
+    simbolo.textContent = conteudo[i];
     sortearMovimento(simbolo);
     sortearDirecao(simbolo);
     simbolo.style.setProperty("--i", i);   // ordem de entrada (um depois do outro)
@@ -92,9 +131,10 @@ function explodir() {
   segurando = false;   // o que vier depois (soltar o botão) não deve cancelar nada
   if (modoAtual() !== "fechada") return definirTela("flutuando");
 
+  simbolos.forEach(sortearDirecao);   // recalcula a partir de onde cada um está agora
   definirTela("explodindo");
   agendar(() => {
-    sortearNumeros();
+    sortearNovosSimbolos();
     definirTela("entrando");
     agendar(() => definirTela("flutuando"), T_ENTRADA);
   }, T_EXPLOSAO);

@@ -228,14 +228,47 @@
   100% { transform: translate(calc(var(--forca) * -3px), calc(var(--forca) *  2px)) rotate(calc(var(--rot) + var(--forca) * -4deg)); }
 }
 
-/* --- explodindo: cada símbolo voa na sua direção (--dx, --dy), gira, cresce e some --- */
+/* --- explodindo: uma "bomba" no centro da telinha empurra cada símbolo para longe do
+   centro (--dx, --dy foram calculados em flutuantes.js). O easing começa RÁPIDO e freia
+   (como um estouro); a opacidade é uma segunda animação, que só some no fim do voo. --- */
 .lcd-capa[data-tela="explodindo"] .flutuante {
-  animation: explode 700ms cubic-bezier(.5, 0, 1, .6) forwards;
+  animation:
+    explode 700ms cubic-bezier(.12, .75, .3, 1) forwards,
+    esvanece 700ms ease-in forwards;
 }
 
 @keyframes explode {
-  from { transform: translate(0, 0) rotate(var(--rot)) scale(1); opacity: 0.9; }
-  to   { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--rot) + 540deg)) scale(1.8); opacity: 0; }
+  from { transform: translate(0, 0) rotate(var(--rot)) scale(1); }
+  to   { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--rot) + 540deg)) scale(1.8); }
+}
+
+@keyframes esvanece {
+  0%, 55% { opacity: 0.9; }
+  100%    { opacity: 0; }
+}
+
+/* Onda de choque que sai do centro (anel + clarão) no instante da explosão */
+.onda {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  border: 3px solid var(--lcd-texto);
+  background: radial-gradient(circle, var(--lcd-fundo-1) 0%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lcd-capa[data-tela="explodindo"] .onda {
+  animation: onda 600ms ease-out;
+}
+
+@keyframes onda {
+  from { transform: scale(0.1); opacity: 1; }
+  to   { transform: scale(8); opacity: 0; }
 }
 
 /* --- entrando: números novos "brotam" um depois do outro (--i) --- */
@@ -294,13 +327,15 @@ button.moldura-led:focus-visible {
 }
 
 /* --- Movimento reduzido: sem flutuar, vibrar nem explodir; só fades curtos --- */
-@media (prefers-reduced-motion: reduce) {
+html[data-reduzir] {   /* CSS aninhado: as regras abaixo valem só com movimento reduzido (ver movimento.js) */
   .lcd-capa[data-tela="flutuando"] .flutuante,
   .lcd-capa[data-tela="agitado"] .flutuante,
   .lcd-capa[data-tela="vibrando"] .flutuante,
   .lcd-capa[data-tela="vibrando"] {
     animation: none;
   }
+
+  .onda { display: none; }
 
   .lcd-capa[data-tela="explodindo"] .flutuante {
     animation: some 300ms ease-out forwards;

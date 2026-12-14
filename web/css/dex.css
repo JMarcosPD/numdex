@@ -528,7 +528,7 @@
 
 /* --- Movimento reduzido: o giro vira um fade curto, sem tranco nem sombra --- */
 
-@media (prefers-reduced-motion: reduce) {
+html[data-reduzir] {   /* CSS aninhado: as regras abaixo valem só com movimento reduzido (ver movimento.js) */
   .capa { transition: none; }
 
   .dex[data-fase="girando"] .capa {

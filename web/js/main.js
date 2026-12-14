@@ -4,6 +4,7 @@
 //   index.html?modo=aberta     |   index.html?modo=fechada
 //   index.html?fundo=1         -> fundo cinza, só para avaliar sombras e contornos
 
+import "./movimento.js";   // primeiro: define data-reduzir antes de qualquer animação
 import { abrir, fechar, alternar } from "./estado.js";
 import "./ui.js";   // só precisa ser carregado: ele mesmo liga os botões da calculadora
 import "./flutuantes.js";   // telinha viva da capa (passo 5)
