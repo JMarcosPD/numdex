@@ -62,7 +62,9 @@ A janela do SO é um retângulo e não acompanha o CSS. Antes de cada animação
 | Lente azul | radial `#7FD4FF` → `#1A6FD1` → `#0B3B7A` |
 | Botões escuros | `#2B2B2B` |
 
-- Fonte das telas: **Press Start 2P** ou **VT323**.
+- Fonte das telas: **VT323** (LCD) e **Press Start 2P** (rótulos pequenos).
+- A VT323 desenha minúsculos `+ = × ÷ − ½ ¾ √ π`: a "fonte" `Simbolos` (`base.css`, via `unicode-range` + `local()`) usa o Segoe UI Bold do Windows só para esses caracteres. `--fonte-lcd` já a inclui.
+- Estilo: ilustração "chapada" com contorno escuro (`--contorno`), espessura do plástico por `box-shadow` sem blur e friso moldado nas bordas (referência: Pokédex dos desenhos, mas com forma e detalhes próprios).
 - Plástico com volume: gradientes + `box-shadow` (externa para peso, `inset` para brilho e relevo).
 - LCD com scanlines (`repeating-linear-gradient`) e leve `text-shadow`.
 - Botões afundam no `:active` (`translateY(2px)` + sombra menor).
@@ -166,6 +168,8 @@ Passos 1–6 = MVP de portfólio.
 - Interface (desenvolvimento): abrir `web/index.html` com a extensão **Live Server** do VS Code.
 - Testes do cálculo: abrir `web/testes.html` no Live Server.
 - Desktop: `python -m venv .venv` → `.venv\Scripts\activate` → `pip install -r requirements.txt` → `python app.py`.
+- Ver cada estado visual: `python app.py --modo=aberta` (ou `--modo=fechada`). No navegador: `index.html?modo=aberta&fundo=1`.
+- Medidas: cada face = 300×500 px; janela fechada 360×560, aberta 660×560 (margem de 30 px). `--escala` em `base.css` escala tudo (via `zoom`), mas `LARGURA_*`/`ALTURA_JANELA` em `app.py` precisam acompanhar.
 - Build: `pyinstaller --onefile --noconsole --add-data "web;web" app.py`.
 
 ## Convenções
@@ -177,7 +181,7 @@ Passos 1–6 = MVP de portfólio.
 ## Status
 - [x] 0. Preparação (git, estrutura, math.js 14.9.1 e fontes locais)
 - [x] 1. Teste da janela no Windows (Python 3.14, pywebview 6.2.1: transparência, cliques, arrasto, resize com ponto fixo e `localStorage` OK; pywebview mantido, Tauri descartado)
-- [ ] 2. Visual estático
+- [x] 2. Visual estático (capa fechada, painel HIST, calculadora; estados por `data-modo`, sem transição ainda)
 - [ ] 3. Abrir/fechar como livro
 - [ ] 4. Calculadora básica + frações
 - [ ] 5. Telinha flutuante

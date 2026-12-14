@@ -4,8 +4,9 @@ Cria uma janela sem moldura, transparente e sempre no topo, e expõe a classe
 `Api` ao JavaScript (acessível em `window.pywebview.api`).
 
 Uso:
-    python app.py           # app normal (web/index.html)
-    python app.py --teste   # página de teste da janela (passo 1)
+    python app.py                 # app normal (web/index.html)
+    python app.py --teste         # página de teste da janela (passo 1)
+    python app.py --modo=aberta   # (desenvolvimento) já mostra a calculadora aberta
 """
 
 import ctypes
@@ -27,8 +28,11 @@ PORTA_HTTP = 42017
 # Onde o WebView2 guarda o perfil (inclui o localStorage).
 PASTA_DADOS = Path(os.environ.get("APPDATA", PASTA_BASE)) / "Numdex"
 
-LARGURA_INICIAL = 360
-ALTURA_INICIAL = 520
+# Cada metade (face) tem 300x500; a janela ganha 30 px de margem em volta
+# (espaço para a sombra e para a dobradiça, que sai um pouco da face).
+LARGURA_FECHADA = 360
+LARGURA_ABERTA = 660
+ALTURA_JANELA = 560
 
 
 class RECT(ctypes.Structure):
@@ -93,13 +97,17 @@ def ativar_transparencia():
     form.Invoke(Action(configurar))
 
 
-def preparar_janela(janela):
+def preparar_janela(janela, largura, modo_dev):
     """Roda uma vez, numa thread, logo depois que a janela existe."""
     ativar_transparencia()
     # Ao criar a janela, o pywebview desconta o tamanho de uma moldura que não
     # existe (frameless) e a janela nasce menor (ex.: 344x481 em vez de 360x520).
     # Pedir o tamanho de novo corrige.
-    janela.resize(LARGURA_INICIAL, ALTURA_INICIAL)
+    janela.resize(largura, ALTURA_JANELA)
+    if modo_dev:
+        # Só para desenvolvimento (--modo=aberta): força o estado visual da página.
+        janela.events.loaded.wait(10)
+        janela.evaluate_js(f"document.getElementById('dex').dataset.modo = '{modo_dev}'")
 
 
 def obter_area_util():
@@ -169,13 +177,17 @@ def main():
     # (ES modules não carregam via file://).
     pagina = str(PASTA_BASE / "web" / nome)
 
+    # Opção de desenvolvimento: python app.py --modo=aberta  (ou --modo=fechada)
+    modo_dev = next((a.split("=")[1] for a in sys.argv if a.startswith("--modo=")), None)
+    largura = LARGURA_ABERTA if modo_dev == "aberta" else LARGURA_FECHADA
+
     api = Api()
     janela = webview.create_window(
         "Numdex",
         url=pagina,
         js_api=api,
-        width=LARGURA_INICIAL,
-        height=ALTURA_INICIAL,
+        width=largura,
+        height=ALTURA_JANELA,
         frameless=True,
         easy_drag=False,  # só elementos com a classe pywebview-drag-region arrastam
         on_top=True,
@@ -187,7 +199,7 @@ def main():
     PASTA_DADOS.mkdir(parents=True, exist_ok=True)
     webview.start(
         preparar_janela,  # roda numa thread depois que a janela é criada
-        janela,
+        (janela, largura, modo_dev),
         http_server=True,
         http_port=PORTA_HTTP,
         private_mode=False,  # padrão é True e apagaria o localStorage

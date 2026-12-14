@@ -15,6 +15,16 @@
   font-display: block;
 }
 
+/* A VT323 não tem (ou desenha minúsculos) frações e símbolos matemáticos.
+   Esta "fonte" é só um atalho: para ESTES caracteres (unicode-range), usa uma
+   fonte negrito do próprio Windows. Todo o resto continua na VT323.
+   O benefício é que vale para qualquer texto, inclusive o que o JS escrever depois. */
+@font-face {
+  font-family: "Simbolos";
+  src: local("Segoe UI Bold"), local("SegoeUI-Bold"), local("Arial Bold"), local("Helvetica Bold");
+  unicode-range: U+002B, U+003D, U+00BC-00BE, U+00D7, U+00F7, U+2212, U+221A, U+03C0, U+232B, U+25B2, U+25BC;
+}
+
 :root {
   /* Plástico vermelho */
   --vermelho: #DC0A2D;
@@ -41,14 +51,45 @@
   --led-amarelo: #FFD23B;
   --led-verde: #3BDB5C;
 
+  --vermelho-escuro: #B30824;
+  --vermelho-brilho: #FF7A8E;
+
+  /* Contornos escuros (o "traço" do estilo ilustração) */
+  --contorno: #3B0711;
+  --contorno-azul: #06264F;
+
+  /* Moldura clara das telas (plástico cinza) */
+  --moldura-1: #F2F2F2;
+  --moldura-2: #C9C9C9;
+  --moldura-sombra: #8E8E8E;
+
+  /* Moldura escura (tela do painel) */
+  --tela-escura-1: #3A3A3A;
+  --tela-escura-2: #161616;
+
+  /* Botões coloridos */
+  --botao-verde: #4CC26B;
+  --botao-verde-2: #2E8F4B;
+  --botao-verde-escuro: #14502A;
+  --botao-petroleo: #143A34;
+  --amarelo: #FFD21F;
+  --amarelo-escuro: #C99A00;
+
+  /* Efeitos do LCD */
+  --lcd-brilho: rgba(15, 56, 15, 0.35);
+  --scanline: rgba(15, 56, 15, 0.12);
+
   /* Utilitários */
   --branco: #FFFFFF;
   --preto: #000000;
   --brilho: rgba(255, 255, 255, 0.45);
+  --brilho-fraco: rgba(255, 255, 255, 0.10);
+  --escurecer: rgba(0, 0, 0, 0.18);
   --sombra: rgba(0, 0, 0, 0.35);
+  --dev-fundo: #8FA3AD;
 
   /* Fontes */
-  --fonte-lcd: "VT323", monospace;
+  --fonte-lcd: "Simbolos", "VT323", monospace;
   --fonte-rotulo: "Press Start 2P", monospace;
 
   /* Tamanhos (ajustar tudo de uma vez mudando --escala) */
@@ -75,5 +116,14 @@ body {
 
 button {
   font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
   cursor: pointer;
+}
+
+/* Só para desenvolvimento: ?fundo=1 mostra um fundo cinza para avaliar sombras e contornos */
+html.dev-fundo {
+  background: var(--dev-fundo);
 }

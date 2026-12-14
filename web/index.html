@@ -2,10 +2,160 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Numdex</title>
   <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/dex.css">
+  <link rel="stylesheet" href="css/telas.css">
+  <link rel="stylesheet" href="css/painel.css">
 </head>
 <body>
-  <!-- Placeholder: a interface de verdade entra no passo 2 (visual estático). -->
+  <main class="palco">
+    <!-- data-modo é a ÚNICA coisa que o JS troca: fechada | aberta | minimizada.
+         Todo o resto (posição da capa, visibilidade) o CSS decide a partir dele. -->
+    <div class="dex" id="dex" data-modo="fechada">
+
+      <!-- ============ CORPO: calculadora (metade direita quando aberta) ============ -->
+      <section class="face corpo" aria-label="Calculadora">
+        <svg class="vinco" viewBox="0 0 300 500" aria-hidden="true">
+          <path class="cabeca" d="M0 0 H300 V62 H156 C130 62 124 100 100 100 H0 Z"/>
+          <path class="vinco-brilho" d="M0 104 H100 C124 104 130 66 156 66 H300"/>
+          <path class="vinco-linha" d="M0 100 H100 C124 100 130 62 156 62 H300"/>
+        </svg>
+
+        <div class="leds" aria-hidden="true">
+          <i class="led led-vermelho"></i><i class="led led-amarelo"></i><i class="led led-verde"></i>
+        </div>
+        <span class="marca" style="left: 30px; top: 60px;">NUMDEX</span>
+        <button class="botao-redondo botao-min" aria-label="Minimizar">&#8212;</button>
+
+        <div class="moldura moldura-clara" style="left: 22px; top: 112px; width: 256px; height: 118px;">
+          <div class="lcd lcd-calc">
+            <div class="lcd-status"><span class="ind ind-fraco">SCI</span><span class="ind">FRAC</span></div>
+            <div class="lcd-expressao">1/3 + 1/6</div>
+            <div class="lcd-resultado">&frac12;</div>
+          </div>
+          <i class="moldura-led" aria-hidden="true"></i>
+          <i class="moldura-respiro" aria-hidden="true"></i>
+        </div>
+
+        <div class="teclado">
+          <button class="tecla tecla-op tecla-c">C</button>
+          <button class="tecla tecla-op" aria-label="Apagar">&#9003;</button>
+          <button class="tecla tecla-op">(</button>
+          <button class="tecla tecla-op">)</button>
+
+          <button class="tecla tecla-num">7</button>
+          <button class="tecla tecla-num">8</button>
+          <button class="tecla tecla-num">9</button>
+          <button class="tecla tecla-op">&divide;</button>
+
+          <button class="tecla tecla-num">4</button>
+          <button class="tecla tecla-num">5</button>
+          <button class="tecla tecla-num">6</button>
+          <button class="tecla tecla-op">&times;</button>
+
+          <button class="tecla tecla-num">1</button>
+          <button class="tecla tecla-num">2</button>
+          <button class="tecla tecla-num">3</button>
+          <button class="tecla tecla-op">&minus;</button>
+
+          <button class="tecla tecla-num tecla-larga">0</button>
+          <button class="tecla tecla-op">.</button>
+          <button class="tecla tecla-op">+</button>
+
+          <button class="tecla tecla-igual">=</button>
+        </div>
+      </section>
+
+      <!-- ============ CAPA: gira como uma página (dobradiça na esquerda) ============ -->
+      <div class="capa">
+
+        <!-- Frente da capa (visível FECHADA) -->
+        <section class="face capa-frente" aria-label="Capa">
+          <svg class="vinco" viewBox="0 0 300 500" aria-hidden="true">
+            <path class="cabeca" d="M0 0 H300 V84 H176 C148 84 140 122 112 122 H0 Z"/>
+            <path class="vinco-brilho" d="M0 126 H112 C140 126 148 88 176 88 H300"/>
+            <path class="vinco-linha" d="M0 122 H112 C140 122 148 84 176 84 H300"/>
+          </svg>
+
+          <div class="lente" aria-hidden="true"><div class="lente-vidro"></div></div>
+          <div class="leds leds-capa" aria-hidden="true">
+            <i class="led led-vermelho"></i><i class="led led-amarelo"></i><i class="led led-verde"></i>
+          </div>
+
+          <!-- Telinha da capa: símbolos flutuando (animação no passo 5) -->
+          <div class="moldura moldura-clara" style="left: 34px; top: 150px; width: 232px; height: 126px;">
+            <div class="lcd lcd-capa">
+              <span class="flutuante" style="--x: 8%;  --y: 14%; --rot: -12deg;">+</span>
+              <span class="flutuante" style="--x: 30%; --y: 52%; --rot: 8deg;">&frac12;</span>
+              <span class="flutuante" style="--x: 52%; --y: 10%; --rot: 14deg;">&pi;</span>
+              <span class="flutuante" style="--x: 74%; --y: 46%; --rot: -6deg;">&times;</span>
+              <span class="flutuante" style="--x: 14%; --y: 70%; --rot: 10deg;">&radic;</span>
+              <span class="flutuante" style="--x: 60%; --y: 70%; --rot: -14deg;">&frac34;</span>
+              <span class="flutuante" style="--x: 84%; --y: 8%;  --rot: 6deg;">&divide;</span>
+              <span class="flutuante" style="--x: 86%; --y: 66%; --rot: -4deg;">&minus;</span>
+            </div>
+            <i class="moldura-led" aria-hidden="true"></i>
+            <i class="moldura-respiro" aria-hidden="true"></i>
+          </div>
+
+          <span class="marca marca-centro" style="top: 304px;">NUMDEX</span>
+
+          <!-- Botão de abrir: triângulo amarelo na borda livre da capa (puxe para a esquerda) -->
+          <button class="botao-abrir" aria-label="Abrir">
+            <svg viewBox="0 0 48 52" aria-hidden="true">
+              <path class="lado" d="M36 10 L11 28 L36 46 Z"/>
+              <path class="topo" d="M36 6 L11 24 L36 42 Z"/>
+              <path class="reflexo" d="M31 12 L18 22"/>
+            </svg>
+          </button>
+
+          <i class="ranhura" aria-hidden="true"></i>
+        </section>
+
+        <!-- Verso da capa = PAINEL multifunção (visível ABERTA, metade esquerda) -->
+        <section class="face capa-verso" aria-label="Painel">
+          <svg class="vinco" viewBox="0 0 300 500" aria-hidden="true">
+            <path class="cabeca" d="M0 0 H300 V100 H200 C176 100 170 62 144 62 H0 Z"/>
+            <path class="vinco-brilho" d="M0 66 H144 C170 66 176 104 200 104 H300"/>
+            <path class="vinco-linha" d="M0 62 H144 C170 62 176 100 200 100 H300"/>
+          </svg>
+
+          <i class="respiros" aria-hidden="true"><b></b><b></b><b></b></i>
+
+          <div class="moldura moldura-escura" style="left: 24px; top: 114px; width: 252px; height: 236px;">
+            <div class="lcd lcd-painel">
+              <div class="painel-titulo"><span>HIST&Oacute;RICO</span><span>05/20</span></div>
+              <ul class="painel-lista">
+                <li class="selecionado"><span class="conta">1/3 + 1/6</span><span class="valor">&frac12;</span></li>
+                <li><span class="conta">3 &divide; 4</span><span class="valor">&frac34;</span></li>
+                <li><span class="conta">1/2 &times; 5/3</span><span class="valor">5/6</span></li>
+                <li><span class="conta">&radic;2 &times; 2</span><span class="valor">2.828427</span></li>
+                <li><span class="conta">0.1 + 0.2</span><span class="valor">0.3</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="bandeja">
+            <button class="tecla tecla-modo ativa">HIST</button>
+            <button class="tecla tecla-modo">SCI</button>
+            <button class="tecla tecla-modo">TUTO</button>
+            <button class="tecla tecla-modo">ANIM</button>
+            <button class="tecla tecla-modo" aria-label="Configura&ccedil;&otilde;es">CFG</button>
+          </div>
+
+          <button class="tecla tecla-escura painel-rolar" style="left: 24px;" aria-label="Subir">&#9650;</button>
+          <button class="tecla tecla-escura painel-rolar" style="left: 128px;" aria-label="Descer">&#9660;</button>
+          <button class="botao-redondo botao-amarelo" aria-label="Limpar hist&oacute;rico"></button>
+        </section>
+      </div>
+
+      <!-- Dobradiça cilíndrica: fica parada na costura entre o painel e o corpo -->
+      <div class="dobradica" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

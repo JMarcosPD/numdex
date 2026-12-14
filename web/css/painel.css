@@ -1,0 +1,130 @@
+/* painel.css — verso da capa: o painel multifunção (metade esquerda quando aberta). */
+
+/* Fendas decorativas (como um alto-falante) na "cabeça" do painel */
+.respiros {
+  position: absolute;
+  left: 30px;
+  top: 22px;
+  display: flex;
+  gap: 8px;
+}
+
+.respiros b {
+  display: block;
+  width: 7px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--vermelho-sombra);
+  box-shadow:
+    inset 0 3px 0 var(--escurecer),
+    0 2px 0 var(--vermelho-claro),
+    0 0 0 2px var(--contorno);
+  transform: skewX(-18deg);
+}
+
+/* LCD do painel */
+.lcd-painel {
+  inset: 14px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.painel-titulo {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 3px;
+  border-bottom: 2px solid var(--lcd-texto-fraco);
+  font-size: 20px;
+  line-height: 20px;
+}
+
+.painel-lista {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel-lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 1px 4px;
+  font-size: 21px;
+  line-height: 24px;
+}
+
+.painel-lista .conta { color: var(--lcd-texto-fraco); }
+
+/* Item selecionado: cores invertidas, como o cursor de um LCD */
+.painel-lista .selecionado {
+  background: var(--lcd-texto);
+  color: var(--lcd-fundo-1);
+  text-shadow: none;
+}
+
+.painel-lista .selecionado .conta { color: var(--lcd-fundo-2); }
+
+/* Bandeja azul com as teclas de modo */
+.bandeja {
+  position: absolute;
+  left: 24px;
+  top: 372px;
+  width: 252px;
+  padding: 7px 6px 9px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  border-radius: 9px;
+  background: var(--lente-3);
+  box-shadow:
+    inset 0 2px 0 var(--lente-2),
+    3px 4px 0 0 var(--contorno-azul),
+    3px 4px 0 var(--traco) var(--contorno),
+    0 0 0 var(--traco) var(--contorno);
+}
+
+.tecla-modo {
+  --prof: 3px;
+  height: 28px;
+  border-radius: 5px;
+  font-family: var(--fonte-rotulo);
+  font-size: 8px;
+  line-height: 26px;
+  background: linear-gradient(var(--lente-1) -40%, var(--lente-2) 60%, var(--lente-3) 140%);
+  box-shadow:
+    inset 0 2px 0 var(--brilho),
+    0 var(--prof) 0 0 var(--contorno-azul),
+    0 0 0 2px var(--contorno-azul);
+}
+
+/* Tecla de modo ativa: fica "apertada" e acesa */
+.tecla-modo.ativa {
+  --prof: 1px;
+  transform: translateY(2px);
+  background: linear-gradient(var(--branco) -80%, var(--lente-1) 70%);
+  color: var(--contorno-azul);
+  text-shadow: none;
+}
+
+/* Botões escuros (rolar) e amarelo redondo, no pé do painel */
+.tecla-escura {
+  --lado: var(--preto);
+  position: absolute;
+  top: 436px;
+  width: 92px;
+  background: linear-gradient(var(--botao-petroleo), var(--tela-escura-2));
+  font-family: var(--fonte-lcd);
+  font-size: 16px;
+  line-height: 28px;
+  color: var(--moldura-2);
+  text-shadow: none;
+}
+
+.botao-amarelo {
+  --lado: var(--amarelo-escuro);
+  position: absolute;
+  left: 246px;
+  top: 436px;
+  background: radial-gradient(circle at 35% 30%, var(--branco) 0 8%, var(--amarelo) 40%, var(--amarelo-escuro) 100%);
+}

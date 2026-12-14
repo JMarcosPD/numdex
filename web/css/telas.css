@@ -1,0 +1,154 @@
+/* telas.css — molduras, LCD verde, scanlines e símbolos flutuantes. */
+
+/* ---------- Moldura (plástico em volta da tela) ---------- */
+
+.moldura {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 2px 0 var(--branco),
+    inset 0 -4px 0 var(--moldura-sombra),
+    3px 4px 0 0 var(--moldura-sombra),
+    3px 4px 0 var(--traco) var(--contorno),
+    0 0 0 var(--traco) var(--contorno);
+}
+
+.moldura-clara {
+  background: linear-gradient(145deg, var(--moldura-1), var(--moldura-2));
+}
+
+.moldura-escura {
+  background: linear-gradient(145deg, var(--tela-escura-1), var(--tela-escura-2));
+  box-shadow:
+    inset 0 2px 0 var(--brilho-fraco),
+    inset 0 -4px 0 var(--preto),
+    3px 4px 0 0 var(--preto),
+    3px 4px 0 var(--traco) var(--contorno),
+    0 0 0 var(--traco) var(--contorno);
+}
+
+/* Detalhes da moldura clara: LED vermelho e "respiros" (fendas) no canto */
+.moldura-led {
+  position: absolute;
+  left: 13px;
+  bottom: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--branco) 0 12%, var(--led-vermelho) 45%, var(--vermelho-sombra));
+  box-shadow: 0 0 0 1.5px var(--contorno);
+}
+
+.moldura-respiro {
+  position: absolute;
+  right: 14px;
+  bottom: 6px;
+  width: 22px;
+  height: 10px;
+  background: repeating-linear-gradient(180deg,
+      var(--moldura-sombra) 0 2px,
+      transparent 2px 4px);
+}
+
+/* ---------- LCD ---------- */
+
+/* Por que ::before/::after?  São "camadas" extras sobre a tela, sem criar elementos no HTML:
+   ::before = scanlines (listras finas, como um LCD de verdade)
+   ::after  = reflexo diagonal do vidro */
+.lcd {
+  position: absolute;
+  inset: 12px 12px 22px 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(var(--lcd-fundo-1), var(--lcd-fundo-2));
+  box-shadow:
+    inset 0 3px 8px var(--lcd-brilho),
+    inset 0 0 0 2px var(--lcd-texto-fraco),
+    0 0 0 var(--traco) var(--contorno);
+  font-family: var(--fonte-lcd);
+  color: var(--lcd-texto);
+  text-shadow: 0 0 3px var(--lcd-brilho);
+}
+
+.lcd::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg,
+      var(--scanline) 0 1px,
+      transparent 1px 3px);
+}
+
+.lcd::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(115deg, var(--brilho-fraco) 0 26%, transparent 26%);
+}
+
+/* ---------- LCD da calculadora (corpo) ---------- */
+
+.lcd-calc {
+  padding: 5px 10px 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.lcd-status {
+  display: flex;
+  gap: 6px;
+  height: 16px;
+  font-size: 15px;
+  line-height: 16px;
+}
+
+.ind {
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--lcd-texto);
+  color: var(--lcd-fundo-1);
+  text-shadow: none;
+}
+
+.ind-fraco {
+  background: none;
+  color: var(--lcd-texto-fraco);
+  box-shadow: inset 0 0 0 1px var(--lcd-texto-fraco);
+}
+
+.lcd-expressao {
+  text-align: right;
+  font-size: 22px;
+  line-height: 20px;
+  color: var(--lcd-texto-fraco);
+}
+
+.lcd-resultado {
+  margin-top: auto;
+  text-align: right;
+  font-size: 46px;
+  line-height: 36px;
+}
+
+/* ---------- LCD da capa (telinha com símbolos flutuando) ---------- */
+
+.lcd-capa {
+  inset: 12px 12px 22px 12px;
+}
+
+/* Cada símbolo lê as variáveis --x, --y e --rot do próprio HTML (style="--x: 8%").
+   Por que variáveis CSS aqui? Um único estilo serve para todos os símbolos, e o JS
+   (passo 5) só precisa sortear números e escrever nas variáveis. */
+.flutuante {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  font-size: 34px;
+  line-height: 1;
+  transform: rotate(var(--rot, 0deg));
+  opacity: 0.9;
+}
