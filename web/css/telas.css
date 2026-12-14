@@ -149,7 +149,10 @@
   top: var(--y);
   font-size: 34px;
   line-height: 1;
-  transform: rotate(var(--rot, 0deg));
+  /* --cx e --cy (deslocamento) e --rot (inclinação) são escritos a cada quadro por
+     flutuantes.js (física). Os estados abaixo partem dessas mesmas variáveis, então
+     trocar de estado nunca faz o símbolo "pular". */
+  transform: translate(var(--cx, 0px), var(--cy, 0px)) rotate(var(--rot, 0deg));
   opacity: 0.9;
 }
 
@@ -168,8 +171,10 @@
 
 /* =====================================================================
    TELINHA VIVA da capa (passo 5)
-   O JS só troca data-tela no .lcd-capa e sorteia as variáveis de cada símbolo:
-   --rot (inclinação)  --dur/--delay (ritmo)  --dx/--dy (para onde voa ao explodir)  --i (ordem)
+   O JS troca data-tela no .lcd-capa e mantém as variáveis de cada símbolo:
+   --cx/--cy (onde está, relativo ao ponto de partida)  --rot (inclinação)
+   --delay (fase da vibração)  --dx/--dy (para onde voa ao explodir)  --i (ordem de entrada)
+   No estado "flutuando" não há animação CSS: quem move os símbolos é a física de flutuantes.js.
    ===================================================================== */
 
 /* --forca: de 0 a 1, cresce enquanto o LED é segurado. Por que @property?
@@ -186,26 +191,6 @@
   will-change: transform;
 }
 
-/* --- flutuando: deriva lenta e longa (alternate = vai e volta sem "pulo") --- */
-.lcd-capa[data-tela="flutuando"] .flutuante {
-  animation: flutua var(--dur, 7s) ease-in-out var(--delay, 0s) infinite alternate;
-}
-
-@keyframes flutua {
-  from { transform: translate(0, 0) rotate(var(--rot)); }
-  to   { transform: translate(calc(var(--dx) * 0.06), calc(var(--dy) * 0.06)) rotate(calc(var(--rot) + 10deg)); }
-}
-
-/* --- agitado: o mesmo caminho, mas bem maior e ~6x mais rápido --- */
-.lcd-capa[data-tela="agitado"] .flutuante {
-  animation: agita calc(var(--dur, 7s) / 6) ease-in-out var(--delay, 0s) infinite alternate;
-}
-
-@keyframes agita {
-  from { transform: translate(calc(var(--dx) * -0.07), calc(var(--dy) * 0.07)) rotate(calc(var(--rot) - 18deg)); }
-  to   { transform: translate(calc(var(--dx) * 0.07), calc(var(--dy) * -0.07)) rotate(calc(var(--rot) + 18deg)); }
-}
-
 /* --- vibrando: param de flutuar e tremem, com força crescente (0 -> 1 em 2,6 s) --- */
 .lcd-capa[data-tela="vibrando"] {
   animation: forca-cresce 2600ms linear forwards;
@@ -220,12 +205,13 @@
   animation: vibra 70ms linear var(--delay, 0s) infinite;
 }
 
+/* A vibração é somada ao ponto onde o símbolo estava (--cx, --cy) quando a física pausou */
 @keyframes vibra {
-  0%   { transform: translate(calc(var(--forca) * -3px), calc(var(--forca) *  2px)) rotate(calc(var(--rot) + var(--forca) * -4deg)); }
-  25%  { transform: translate(calc(var(--forca) *  3px), calc(var(--forca) *  1px)) rotate(calc(var(--rot) + var(--forca) *  3deg)); }
-  50%  { transform: translate(calc(var(--forca) * -2px), calc(var(--forca) * -3px)) rotate(calc(var(--rot) + var(--forca) *  4deg)); }
-  75%  { transform: translate(calc(var(--forca) *  2px), calc(var(--forca) * -2px)) rotate(calc(var(--rot) + var(--forca) * -3deg)); }
-  100% { transform: translate(calc(var(--forca) * -3px), calc(var(--forca) *  2px)) rotate(calc(var(--rot) + var(--forca) * -4deg)); }
+  0%   { transform: translate(calc(var(--cx) + var(--forca) * -3px), calc(var(--cy) + var(--forca) *  2px)) rotate(calc(var(--rot) + var(--forca) * -4deg)); }
+  25%  { transform: translate(calc(var(--cx) + var(--forca) *  3px), calc(var(--cy) + var(--forca) *  1px)) rotate(calc(var(--rot) + var(--forca) *  3deg)); }
+  50%  { transform: translate(calc(var(--cx) + var(--forca) * -2px), calc(var(--cy) + var(--forca) * -3px)) rotate(calc(var(--rot) + var(--forca) *  4deg)); }
+  75%  { transform: translate(calc(var(--cx) + var(--forca) *  2px), calc(var(--cy) + var(--forca) * -2px)) rotate(calc(var(--rot) + var(--forca) * -3deg)); }
+  100% { transform: translate(calc(var(--cx) + var(--forca) * -3px), calc(var(--cy) + var(--forca) *  2px)) rotate(calc(var(--rot) + var(--forca) * -4deg)); }
 }
 
 /* --- explodindo: uma "bomba" no centro da telinha empurra cada símbolo para longe do
@@ -238,8 +224,8 @@
 }
 
 @keyframes explode {
-  from { transform: translate(0, 0) rotate(var(--rot)) scale(1); }
-  to   { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--rot) + 540deg)) scale(1.8); }
+  from { transform: translate(var(--cx), var(--cy)) rotate(var(--rot)) scale(1); }
+  to   { transform: translate(calc(var(--cx) + var(--dx)), calc(var(--cy) + var(--dy))) rotate(calc(var(--rot) + 540deg)) scale(1.8); }
 }
 
 @keyframes esvanece {
@@ -277,8 +263,8 @@
 }
 
 @keyframes entra {
-  from { transform: scale(0.1) rotate(calc(var(--rot) - 90deg)); opacity: 0; }
-  to   { transform: scale(1) rotate(var(--rot)); opacity: 0.9; }
+  from { transform: translate(var(--cx), var(--cy)) scale(0.1) rotate(calc(var(--rot) - 90deg)); opacity: 0; }
+  to   { transform: translate(var(--cx), var(--cy)) scale(1) rotate(var(--rot)); opacity: 0.9; }
 }
 
 /* Com a concha aberta (ou girando), a telinha da capa fica parada */
@@ -328,8 +314,6 @@ button.moldura-led:focus-visible {
 
 /* --- Movimento reduzido: sem flutuar, vibrar nem explodir; só fades curtos --- */
 html[data-reduzir] {   /* CSS aninhado: as regras abaixo valem só com movimento reduzido (ver movimento.js) */
-  .lcd-capa[data-tela="flutuando"] .flutuante,
-  .lcd-capa[data-tela="agitado"] .flutuante,
   .lcd-capa[data-tela="vibrando"] .flutuante,
   .lcd-capa[data-tela="vibrando"] {
     animation: none;

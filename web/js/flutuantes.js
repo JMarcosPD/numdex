@@ -1,21 +1,27 @@
 // flutuantes.js — a telinha "viva" da capa fechada (passo 5).
 //
-// O JS só faz duas coisas: (1) sorteia as variáveis CSS de cada símbolo
-// (--dur --delay --dx --dy --rot) e (2) troca data-tela no .lcd-capa:
+// Dois trabalhos:
 //
-//   flutuando  -> estado calmo (símbolos à deriva, devagar)
-//   agitado    -> clique rápido: agitam e aceleram por ~2,5 s
-//   vibrando   -> segurando o LED: param e vibram (cada vez mais forte)
+// (1) FÍSICA da flutuação (este arquivo, a cada quadro): cada símbolo é uma "bolinha" que
+//     viaja pela telinha INTEIRA em arcos aleatórios e ricocheteia nas bordas. O clique no
+//     LED dá um "peteleco": cada símbolo recebe um empurrão (velocidade e giro) em direção
+//     aleatória, e o atrito faz tudo voltar ao ritmo calmo. Não existe "troca de animação",
+//     então não há salto nem travadinha: a velocidade só muda aos poucos.
+//     O JS escreve só 3 variáveis CSS por símbolo (--cx --cy --rot); o CSS (telas.css)
+//     monta o transform com elas.
+//
+// (2) ESTADOS (data-tela no .lcd-capa), animados pelo CSS a partir de onde cada símbolo está:
+//
+//   flutuando  -> estado calmo: a física roda
+//   vibrando   -> segurando o LED: a física pausa e os símbolos vibram (cada vez mais forte)
 //   explodindo -> 3 s segurando: voam para fora da tela e somem
-//   entrando   -> números novos entram e voltam a flutuar
-//
-// Quem anima cada estado é o CSS (telas.css), a partir das variáveis de cada símbolo.
+//   entrando   -> números novos entram (em lugares sorteados) e voltam a flutuar
 
 import { modoAtual, ocupado } from "./estado.js";
+import { reduzido } from "./movimento.js";
 
-const T_CLIQUE = 400;     // soltar antes disso = clique rápido
+const T_CLIQUE = 400;     // soltar antes disso = clique rápido (peteleco)
 const T_SEGURAR = 3000;   // segurando até aqui = explode
-const T_AGITADO = 2500;
 const T_EXPLOSAO = 700;   // combina com a animação "explode" em telas.css
 const T_ENTRADA = 1000;   // tempo para todos os números novos entrarem
 
@@ -23,25 +29,157 @@ const lcd = document.querySelector(".lcd-capa");
 const led = document.querySelector("button.moldura-led");
 const simbolos = [...lcd.querySelectorAll(".flutuante")];
 
-// Os pontos de partida (--x, --y) vêm do HTML; guardamos para sortear só o resto.
-const posicoes = simbolos.map((s) => ({
-  x: parseFloat(s.style.getPropertyValue("--x")),
-  y: parseFloat(s.style.getPropertyValue("--y")),
+const sortear = (min, max) => min + Math.random() * (max - min);
+
+// ---------------------------------------------------------------- física da flutuação
+
+const CRUZEIRO = [42, 72];       // velocidade calma (px/s), sorteada por símbolo
+const CURVA_MAX = 3;             // o quanto o rumo pode virar por segundo (rad/s) rumo ao destino
+const CHEGOU = 22;               // a que distância (px) do destino ele conta como "chegou"
+const RAIO = 10;                 // "tamanho" de cada símbolo para os choques (px)
+const ATRITO = 1.4;              // por segundo: quão rápido um peteleco volta ao ritmo calmo
+const MOLA = 90, AMORTECEDOR = 7;   // o giro do peteleco "balança" e assenta na posição de pé
+
+// Um corpo por símbolo. x/y = canto superior esquerdo DENTRO da telinha (px).
+// casa = onde o CSS põe o símbolo sem transform (left/top); translate = (x,y) - casa.
+const corpos = simbolos.map((el) => ({
+  el,
+  casa: { x: el.offsetLeft, y: el.offsetTop },
+  x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight,
+  vx: 0, vy: 0,
+  cruzeiro: sortear(...CRUZEIRO),
+  alvo: { x: 0, y: 0 },                // destino sorteado: o símbolo curva até lá e então sorteia outro
+  inclinacao: parseFloat(el.style.getPropertyValue("--rot")) || 0,
+  fase: sortear(0, Math.PI * 2), velFase: sortear(0.6, 1.4),   // balanço calmo da inclinação
+  giro: 0, vgiro: 0,                   // giro extra (só o peteleco mexe nele)
 }));
 
-const sortear = (min, max) => min + Math.random() * (max - min);
+/** Aponta o corpo numa direção aleatória, na velocidade calma. */
+function novoRumo(c) {
+  const angulo = sortear(0, Math.PI * 2);
+  c.vx = Math.cos(angulo) * c.cruzeiro;
+  c.vy = Math.sin(angulo) * c.cruzeiro;
+  novoAlvo(c);
+}
+
+/**
+ * Sorteia um destino em qualquer ponto da telinha: é isso que faz cada símbolo viajar por ela
+ * toda. Destinos muito perto são descartados (tenta até 6 vezes): um destino colado no símbolo
+ * ficaria dentro do círculo da curva e ele ficaria dando voltas em vez de viajar.
+ */
+function novoAlvo(c) {
+  for (let tentativa = 0; tentativa < 6; tentativa++) {
+    c.alvo.x = sortear(0, Math.max(0, lcd.clientWidth - c.w));
+    c.alvo.y = sortear(0, Math.max(0, lcd.clientHeight - c.h));
+    if (Math.hypot(c.alvo.x - c.x, c.alvo.y - c.y) > 80) return;
+  }
+}
+
+/** Escreve a posição nas variáveis CSS (o transform é montado em telas.css). */
+function escrever(c) {
+  const rot = c.inclinacao + 9 * Math.sin(c.fase) + c.giro;
+  c.el.style.setProperty("--cx", `${(c.x - c.casa.x).toFixed(1)}px`);
+  c.el.style.setProperty("--cy", `${(c.y - c.casa.y).toFixed(1)}px`);
+  c.el.style.setProperty("--rot", `${rot.toFixed(1)}deg`);
+}
+
+/** Avança a física `dt` segundos. */
+function passo(dt) {
+  const largura = lcd.clientWidth;
+  const altura = lcd.clientHeight;
+
+  for (const c of corpos) {
+    // 1. Rumo: gira a velocidade na direção do destino (no máximo CURVA_MAX rad/s, para fazer
+    //    uma curva suave e não uma virada brusca). Chegou perto? Sorteia outro destino.
+    const paraAlvoX = c.alvo.x - c.x;
+    const paraAlvoY = c.alvo.y - c.y;
+    if (Math.hypot(paraAlvoX, paraAlvoY) < CHEGOU) novoAlvo(c);
+    let erro = Math.atan2(paraAlvoY, paraAlvoX) - Math.atan2(c.vy, c.vx);
+    erro = Math.atan2(Math.sin(erro), Math.cos(erro));   // põe o ângulo entre -180° e 180° (o caminho curto)
+    const virar = Math.max(-CURVA_MAX * dt, Math.min(CURVA_MAX * dt, erro));
+    const cos = Math.cos(virar), sen = Math.sin(virar);
+    [c.vx, c.vy] = [c.vx * cos - c.vy * sen, c.vx * sen + c.vy * cos];
+
+    // 2. Atrito: a velocidade volta devagar à velocidade calma (exp = decaimento suave,
+    //    igual para qualquer taxa de quadros). É isso que "desfaz" o peteleco aos poucos.
+    const v = Math.hypot(c.vx, c.vy) || 1;
+    const alvo = c.cruzeiro + (v - c.cruzeiro) * Math.exp(-ATRITO * dt);
+    c.vx *= alvo / v;
+    c.vy *= alvo / v;
+
+    // 3. Anda e ricocheteia nas bordas da telinha.
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    if (c.x < 0) { c.x = 0; c.vx = Math.abs(c.vx); }
+    else if (c.x > largura - c.w) { c.x = Math.max(0, largura - c.w); c.vx = -Math.abs(c.vx); }
+    if (c.y < 0) { c.y = 0; c.vy = Math.abs(c.vy); }
+    else if (c.y > altura - c.h) { c.y = Math.max(0, altura - c.h); c.vy = -Math.abs(c.vy); }
+
+    // 4. Inclinação: balanço calmo + giro do peteleco (uma mola o puxa de volta para "de pé",
+    //    ao múltiplo de 360° mais próximo, e o amortecedor acalma o balanço).
+    c.fase += c.velFase * dt;
+    const desvio = c.giro - 360 * Math.round(c.giro / 360);
+    c.vgiro += (-MOLA * desvio - AMORTECEDOR * c.vgiro) * dt;
+    c.giro += c.vgiro * dt;
+
+  }
+
+  // 5. Choques: dois símbolos que se encostam trocam a parte da velocidade que está na linha
+  //    entre eles (choque elástico entre bolinhas iguais) e são afastados para não se sobrepor.
+  for (let i = 0; i < corpos.length; i++) {
+    for (let j = i + 1; j < corpos.length; j++) {
+      const a = corpos[i], b = corpos[j];
+      const dx = b.x + b.w / 2 - (a.x + a.w / 2);
+      const dy = b.y + b.h / 2 - (a.y + a.h / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist >= RAIO * 2 || dist === 0) continue;
+      const nx = dx / dist, ny = dy / dist;
+      const aproximacao = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;   // < 0 = estão se aproximando
+      if (aproximacao < 0) {
+        a.vx += aproximacao * nx; a.vy += aproximacao * ny;
+        b.vx -= aproximacao * nx; b.vy -= aproximacao * ny;
+      }
+      const folga = (RAIO * 2 - dist) / 2;
+      a.x -= nx * folga; a.y -= ny * folga;
+      b.x += nx * folga; b.y += ny * folga;
+    }
+  }
+
+  corpos.forEach(escrever);
+}
+
+/**
+ * PETELECO: cada símbolo é arremessado numa direção aleatória (e ganha um giro). Os
+ * empurrões saem com poucos milissegundos de diferença, como uma onda, e não todos no mesmo quadro.
+ */
+function peteleco() {
+  for (const c of corpos) {
+    setTimeout(() => {
+      const angulo = sortear(0, Math.PI * 2);
+      const forca = sortear(200, 420);
+      c.vx = Math.cos(angulo) * forca;
+      c.vy = Math.sin(angulo) * forca;
+      c.vgiro += (Math.random() < 0.5 ? -1 : 1) * sortear(300, 800);
+    }, sortear(0, 140));
+  }
+}
+
+// Laço de animação: roda sempre, mas só mexe nos símbolos quando a telinha está "flutuando",
+// a capa está fechada e o movimento não foi reduzido. `dt` é limitado para que, depois de
+// uma pausa (janela escondida), os símbolos não "pulem".
+let ultimoQuadro = performance.now();
+function quadro(agora) {
+  requestAnimationFrame(quadro);
+  const dt = Math.min(0.05, (agora - ultimoQuadro) / 1000);
+  ultimoQuadro = agora;
+  if (lcd.dataset.tela === "flutuando" && modoAtual() === "fechada" && !reduzido()) passo(dt);
+}
 
 // ---------------------------------------------------------------- sorteios
 
-/** Velocidade e fase da flutuação. Fase negativa = já começa "no meio" do movimento. */
-function sortearMovimento(simbolo) {
-  simbolo.style.setProperty("--dur", `${sortear(5, 9).toFixed(2)}s`);
+/** Fase da vibração (cada símbolo vibra "fora de compasso" dos outros). */
+function sortearFase(simbolo) {
   simbolo.style.setProperty("--delay", `${(-sortear(0, 6)).toFixed(2)}s`);
-  sortearRotacao(simbolo);
-}
-
-function sortearRotacao(simbolo) {
-  simbolo.style.setProperty("--rot", `${Math.round(sortear(-14, 14))}deg`);
 }
 
 /**
@@ -50,10 +188,10 @@ function sortearRotacao(simbolo) {
  * (com um pouco de aleatoriedade, para não parecer uma régua).
  * --dx/--dy são para onde ele chega ao fim: longe o bastante para sair da tela.
  */
-function sortearDirecao(simbolo) {
-  // offsetLeft/offsetTop = onde o símbolo está parado (a animação não altera isso)
-  const dx = simbolo.offsetLeft + simbolo.offsetWidth / 2 - lcd.clientWidth / 2;
-  const dy = simbolo.offsetTop + simbolo.offsetHeight / 2 - lcd.clientHeight / 2;
+function sortearDirecao(simbolo, i) {
+  const c = corpos[i];   // onde o símbolo está AGORA (a física já o moveu)
+  const dx = c.x + c.w / 2 - lcd.clientWidth / 2;
+  const dy = c.y + c.h / 2 - lcd.clientHeight / 2;
 
   // Atan2 dá o ângulo do centro até o símbolo. Se estiver bem no centro, sorteia um.
   const base = Math.hypot(dx, dy) < 4 ? sortear(0, Math.PI * 2) : Math.atan2(dy, dx);
@@ -89,18 +227,26 @@ function sortearConteudo() {
 
   return simbolos.map((_, i) => {
     if (ehSimbolo[i]) return escolhidos.pop();
-    const dois = posicoes[i].x <= 62 && Math.random() < 0.4;
+    const dois = corpos[i].casa.x <= 62 && Math.random() < 0.4;
     return dois ? `${1 + Math.floor(Math.random() * 9)}${digito()}` : String(digito());
   });
 }
 
+/** Texto novo, em lugares sorteados da telinha e já com um rumo. Quem anima a entrada é o CSS. */
 function sortearNovosSimbolos() {
   const conteudo = sortearConteudo();
-  simbolos.forEach((simbolo, i) => {
-    simbolo.textContent = conteudo[i];
-    sortearMovimento(simbolo);
-    sortearDirecao(simbolo);
-    simbolo.style.setProperty("--i", i);   // ordem de entrada (um depois do outro)
+  corpos.forEach((c, i) => {
+    c.el.textContent = conteudo[i];
+    c.w = c.el.offsetWidth;   // o texto novo pode ter outra largura
+    c.h = c.el.offsetHeight;
+    c.x = sortear(0, Math.max(0, lcd.clientWidth - c.w));
+    c.y = sortear(0, Math.max(0, lcd.clientHeight - c.h));
+    c.inclinacao = sortear(-14, 14);
+    c.giro = c.vgiro = 0;
+    novoRumo(c);
+    escrever(c);
+    sortearFase(c.el);
+    c.el.style.setProperty("--i", i);   // ordem de entrada (um depois do outro)
   });
 }
 
@@ -119,12 +265,12 @@ const cancelarTemporizadores = () => {
 
 /** Só reage na capa FECHADA e quando a telinha não está no meio da explosão. */
 const podeUsar = () =>
-  modoAtual() === "fechada" && !ocupado() && ["flutuando", "agitado", "vibrando"].includes(lcd.dataset.tela);
+  modoAtual() === "fechada" && !ocupado() && ["flutuando", "vibrando"].includes(lcd.dataset.tela);
 
 function agitar() {
   cancelarTemporizadores();
-  definirTela("agitado");
-  agendar(() => definirTela("flutuando"), T_AGITADO);
+  definirTela("flutuando");
+  peteleco();
 }
 
 function explodir() {
@@ -164,7 +310,7 @@ function soltar(cancelado) {
 
   const tempo = performance.now() - inicioDoToque;
   if (!cancelado && tempo < T_CLIQUE) {
-    agitar();                      // clique rápido
+    agitar();                      // clique rápido: peteleco
   } else {
     definirTela("flutuando");      // segurou, mas soltou antes de explodir: cancela
   }
@@ -182,9 +328,19 @@ led.addEventListener("click", (e) => {
 
 // ---------------------------------------------------------------- início
 
-simbolos.forEach((simbolo, i) => {
-  sortearMovimento(simbolo);
-  sortearDirecao(simbolo);
-  simbolo.style.setProperty("--i", i);
+corpos.forEach((c, i) => {
+  novoRumo(c);
+  escrever(c);
+  sortearFase(c.el);
+  c.el.style.setProperty("--i", i);
 });
 definirTela("flutuando");
+requestAnimationFrame(quadro);
+
+// As medidas dos símbolos dependem da fonte; refaz quando ela terminar de carregar.
+document.fonts?.ready.then(() => {
+  for (const c of corpos) {
+    c.w = c.el.offsetWidth;
+    c.h = c.el.offsetHeight;
+  }
+});
