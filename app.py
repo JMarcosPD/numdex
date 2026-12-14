@@ -27,6 +27,10 @@ PASTA_BASE = Path(__file__).resolve().parent
 # Com porta aleatória, cada execução teria uma origem nova e perderia os dados.
 PORTA_HTTP = 42017
 
+# Ícone da janela (barra de tarefas e Alt+Tab). Precisa ser um .ico; no .exe do PyInstaller
+# o arquivo vem junto por --add-data (ver "Build" no CLAUDE.md).
+ICONE = PASTA_BASE / "icone.ico"
+
 # Onde o WebView2 guarda o perfil (inclui o localStorage).
 PASTA_DADOS = Path(os.environ.get("APPDATA", PASTA_BASE)) / "Numdex"
 
@@ -197,7 +201,20 @@ class Api:
         self._janela.destroy()
 
 
+def definir_id_do_app():
+    """Dá ao processo uma identidade própria na barra de tarefas.
+
+    Sem isso o Windows agrupa a janela sob o "python.exe" e mostra o ícone do Python no lugar
+    do nosso (mesmo com o ícone da janela certo). Precisa rodar antes de criar a janela.
+    """
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Numdex.Calculadora")
+    except OSError:
+        pass  # só afeta o ícone na barra de tarefas; o app funciona do mesmo jeito
+
+
 def main():
+    definir_id_do_app()
     modo_teste = "--teste" in sys.argv
     nome = "teste-janela.html" if modo_teste else "index.html"
     # Caminho absoluto + http_server=True: o pywebview serve a pasta web/ por HTTP
@@ -247,6 +264,7 @@ def main():
         private_mode=False,  # padrão é True e apagaria o localStorage
         storage_path=str(PASTA_DADOS),
         debug=modo_teste,  # no modo teste, F12 abre as DevTools
+        icon=str(ICONE),   # o pywebview aceita .ico no Windows (a doc diz só GTK/QT, mas o WinForms usa)
     )
 
 

@@ -67,6 +67,7 @@ Calculadora de desktop para Windows com visual de enciclopédia portátil retrô
 - Com o vidro, a **área transparente captura cliques** (não atravessam para o desktop). A janela do SO deve ter só o tamanho do que está desenhado, daí a técnica do palco.
 - O pywebview cria a janela menor que o pedido (desconta uma moldura inexistente: 344×481 em vez de 360×520). `preparar_janela()` chama `resize` de novo na partida para corrigir.
 - `resize(..., fix_point=FixPoint.NORTH | FixPoint.EAST)` funciona: a janela cresce para a esquerda com a borda direita parada. Se a concha estiver perto da borda esquerda da tela, não há espaço (x negativo): ao abrir, o JS deve primeiro deslocar a janela para a direita.
+- **Ícone:** `webview.start(icon='icone.ico')` funciona no Windows (a doc diz só GTK/QT). Mesmo assim a barra de tarefas mostrava o ícone do Python, porque o Windows agrupa o botão pelo `python.exe`: `app.py` chama `SetCurrentProcessExplicitAppUserModelID` antes de criar a janela. O `.ico` tem PNGs embutidos (16–256 px) e foi recortado de uma imagem com fundo cinza.
 - `.venv\Scripts\python.exe` é só um lançador: a janela fica num processo filho (relevante para scripts de teste que procuram a janela por PID).
 
 ### Técnica do "palco"
@@ -156,6 +157,7 @@ CalcDex/
 ├── .gitignore
 ├── app.py                 # pywebview: janela + classe Api exposta ao JS
 ├── atalho.py              # atalho global (RegisterHotKey via ctypes)
+├── icone.ico              # ícone do app (janela/barra de tarefas e .exe); 16 a 256 px, fundo transparente
 ├── .github/workflows/pages.yml   # publica web/ no GitHub Pages
 └── web/
     ├── index.html
@@ -206,7 +208,7 @@ Passos 1–6 = MVP de portfólio.
 - Desktop: `python -m venv .venv` → `.venv\Scripts\activate` → `pip install -r requirements.txt` → `python app.py`.
 - Ver cada estado visual: `python app.py --modo=aberta` (ou `--modo=fechada`). No navegador: `index.html?modo=aberta&fundo=1`.
 - Medidas: cada face = 300×500 px; janela fechada 360×560, aberta 660×560 (margem de 30 px). `--escala` em `base.css` escala tudo (via `zoom`), mas `LARGURA_*`/`ALTURA_JANELA` em `app.py` precisam acompanhar.
-- Build: `pyinstaller --onefile --noconsole --add-data "web;web" app.py`.
+- Build: `pyinstaller --onefile --noconsole --icon icone.ico --add-data "web;web" --add-data "icone.ico;." app.py`.
 
 ## Convenções
 - Nomes de variáveis, funções e comentários em **português**.
