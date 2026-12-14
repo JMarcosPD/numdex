@@ -3,7 +3,8 @@
 // Dois trabalhos:
 //
 // (1) FÍSICA da flutuação (este arquivo, a cada quadro): cada símbolo é uma "bolinha" que
-//     viaja pela telinha INTEIRA em arcos aleatórios e ricocheteia nas bordas. O clique no
+//     viaja pela telinha INTEIRA em arcos aleatórios e ricocheteia nas bordas (os símbolos
+//     atravessam uns aos outros: só as bordas da telinha colidem). O clique no
 //     LED dá um "peteleco": cada símbolo recebe um empurrão (velocidade e giro) em direção
 //     aleatória, e o atrito faz tudo voltar ao ritmo calmo. Não existe "troca de animação",
 //     então não há salto nem travadinha: a velocidade só muda aos poucos.
@@ -36,7 +37,6 @@ const sortear = (min, max) => min + Math.random() * (max - min);
 const CRUZEIRO = [42, 72];       // velocidade calma (px/s), sorteada por símbolo
 const CURVA_MAX = 3;             // o quanto o rumo pode virar por segundo (rad/s) rumo ao destino
 const CHEGOU = 22;               // a que distância (px) do destino ele conta como "chegou"
-const RAIO = 10;                 // "tamanho" de cada símbolo para os choques (px)
 const ATRITO = 1.4;              // por segundo: quão rápido um peteleco volta ao ritmo calmo
 const MOLA = 90, AMORTECEDOR = 7;   // o giro do peteleco "balança" e assenta na posição de pé
 
@@ -122,30 +122,8 @@ function passo(dt) {
     c.vgiro += (-MOLA * desvio - AMORTECEDOR * c.vgiro) * dt;
     c.giro += c.vgiro * dt;
 
+    escrever(c);
   }
-
-  // 5. Choques: dois símbolos que se encostam trocam a parte da velocidade que está na linha
-  //    entre eles (choque elástico entre bolinhas iguais) e são afastados para não se sobrepor.
-  for (let i = 0; i < corpos.length; i++) {
-    for (let j = i + 1; j < corpos.length; j++) {
-      const a = corpos[i], b = corpos[j];
-      const dx = b.x + b.w / 2 - (a.x + a.w / 2);
-      const dy = b.y + b.h / 2 - (a.y + a.h / 2);
-      const dist = Math.hypot(dx, dy);
-      if (dist >= RAIO * 2 || dist === 0) continue;
-      const nx = dx / dist, ny = dy / dist;
-      const aproximacao = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;   // < 0 = estão se aproximando
-      if (aproximacao < 0) {
-        a.vx += aproximacao * nx; a.vy += aproximacao * ny;
-        b.vx -= aproximacao * nx; b.vy -= aproximacao * ny;
-      }
-      const folga = (RAIO * 2 - dist) / 2;
-      a.x -= nx * folga; a.y -= ny * folga;
-      b.x += nx * folga; b.y += ny * folga;
-    }
-  }
-
-  corpos.forEach(escrever);
 }
 
 /**
