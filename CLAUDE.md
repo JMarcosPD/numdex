@@ -52,6 +52,10 @@ Calculadora de desktop para Windows com visual de enciclopédia portátil retrô
 - `Ctrl+Alt+Espaço` pode estar ocupado por outro app (aconteceu no PC de desenvolvimento): o LCD de CFG mostra `ATALHO OCUPADO` e o clique na linha ATALHO alterna entre as opções.
 - Para testar o app real por script: abrir com `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9444` e falar com a página via CDP (`/json`); `window.pywebview.api` fica disponível lá.
 - Scripts `.ps1` estão bloqueados pela política de execução: usar `powershell -Command "..."`.
+- **Animação de minimizar/restaurar (não remover):**
+  - Em `@keyframes` com vários passos, a curva (`ease-in`…) é reaplicada a **cada trecho**: um passo intermediário faz o movimento desacelerar a zero e arrancar de novo (tranco). Por isso `aba.css` usa `translate`/`rotate`/`scale` separados, cada um com uma curva só, e as fases se **sobrepõem** (`min-vai`, `res-vem`) em vez de rodar em sequência (parar entre duas animações também parece travada).
+  - Quando a janela do SO muda de origem/tamanho, o WebView2 leva 1–2 quadros para redesenhar e o quadro ANTIGO aparece na origem NOVA. Por isso: (a) a troca de coordenadas é feita em `janela.definirRetanguloAjustando`, que roda o ajuste no evento `resize` (antes do quadro ser pintado), e não depois de um polling; (b) `restaurar()` esconde a pílula antes de a janela crescer. Sobra ~1–2 quadros vazios (~35 ms) ao trocar concha⇄pílula: é a latência do WebView2, inerente à técnica do palco.
+  - Medir de verdade: `requestAnimationFrame` (CDP) só enxerga a thread do JS e sempre dá 60 fps; os defeitos acima só apareceram capturando a **tela** (GDI `BitBlt` + contar pixels vermelhos por quadro). Para testar com o app já aberto, usar outra `PASTA_DADOS` e `PORTA_HTTP` (senão o WebView2 falha com `0x8007139F`).
 
 ### Armadilhas do pywebview (não remover)
 - `webview.start(private_mode=False, storage_path=...)`: o padrão `private_mode=True` apaga o `localStorage`.
