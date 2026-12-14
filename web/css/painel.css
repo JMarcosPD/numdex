@@ -128,3 +128,51 @@
   top: 436px;
   background: radial-gradient(circle at 35% 30%, var(--branco) 0 8%, var(--amarelo) 40%, var(--amarelo-escuro) 100%);
 }
+
+/* ---------- Conteúdo dinâmico do LCD (painel.js) ---------- */
+
+.painel-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.painel-lista li { cursor: pointer; }
+.painel-lista .valor { margin-left: 8px; white-space: nowrap; }
+.painel-lista .conta { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.painel-vazio {
+  margin: auto;
+  font-size: 22px;
+  color: var(--lcd-texto-fraco);
+  text-align: center;
+}
+
+.painel-aviso {
+  margin: auto 0 0;
+  min-height: 20px;
+  font-size: 20px;
+  text-align: center;
+  animation: aviso-pisca 400ms steps(1) 3;
+}
+
+@keyframes aviso-pisca { 50% { opacity: 0.2; } }
+
+/* Troca de modo: o LCD pisca e o conteúdo desliza da direita */
+.lcd-painel.trocando { animation: painel-flicker 260ms linear; }
+.lcd-painel.trocando .painel-corpo { animation: painel-desliza 260ms ease-out; }
+
+@keyframes painel-flicker {
+  0%   { opacity: 1; }
+  20%  { opacity: 0.25; }
+  40%  { opacity: 1; }
+  60%  { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+@keyframes painel-desliza {
+  from { transform: translateX(26px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+html[data-reduzir] {
+  .lcd-painel.trocando { animation: none; }
+  .lcd-painel.trocando .painel-corpo { animation: fade-curto 200ms ease-out; }
+  .painel-aviso { animation: none; }
+}

@@ -8,6 +8,7 @@ import "./movimento.js";   // primeiro: define data-reduzir antes de qualquer an
 import { abrir, fechar, alternar } from "./estado.js";
 import "./ui.js";   // só precisa ser carregado: ele mesmo liga os botões da calculadora
 import "./flutuantes.js";   // telinha viva da capa (passo 5)
+import "./painel.js";   // tela da esquerda: histórico e configurações
 
 const parametros = new URLSearchParams(location.search);
 const dex = document.getElementById("dex");

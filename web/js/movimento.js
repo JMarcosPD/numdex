@@ -24,9 +24,22 @@ function lerPreferencia() {
   }
 }
 
-const forcado = lerPreferencia() === "total";
+let forcado = lerPreferencia() === "total";
 
+export const movimentoForcado = () => forcado;
 export const reduzido = () => !forcado && consulta.matches;
+
+/** Usado pelo menu de configurações: true = sempre animar, false = obedecer o sistema. */
+export function forcarMovimento(sim) {
+  forcado = sim;
+  try {
+    if (sim) localStorage.setItem(CHAVE, "total");
+    else localStorage.removeItem(CHAVE);
+  } catch {
+    // sem localStorage: vale só até fechar
+  }
+  aplicar();
+}
 
 function aplicar() {
   document.documentElement.toggleAttribute("data-reduzir", reduzido());

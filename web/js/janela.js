@@ -34,3 +34,13 @@ export async function encolherParaFechada() {
   if (!a) return;
   await a.redimensionar(LARGURA_FECHADA, ALTURA_JANELA, "direita");
 }
+
+/**
+ * Registra o atalho global (ver atalho.py). Devolve true se deu certo e false se a
+ * combinação já está ocupada por outro programa. No navegador não há atalho global.
+ */
+export async function definirAtalho(combinacao) {
+  const a = api();
+  if (!a) return true;
+  return a.definir_atalho(combinacao);
+}

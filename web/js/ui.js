@@ -5,6 +5,7 @@
 
 import { aplicarTecla, estadoInicial } from "./calculo.js";
 import { modoAtual, ocupado } from "./estado.js";
+import * as historico from "./historico.js";
 
 const lcd = document.querySelector(".corpo .lcd-calc");
 const campoExpressao = lcd.querySelector(".lcd-expressao");
@@ -14,11 +15,20 @@ const teclas = [...document.querySelectorAll(".teclado .tecla")];
 
 const MAX_EXPRESSAO = 20;   // caracteres que cabem no LCD; o começo da conta "rola" para fora
 
-let estado = estadoInicial();
+/** A última conta salva só vale se tiver o formato esperado (dado antigo/corrompido é ignorado). */
+function estadoSalvo() {
+  const salvo = historico.lerConta();
+  const campos = ["expressao", "resultado", "continuar"];
+  const ok = salvo && campos.every((c) => typeof salvo[c] === "string") && !salvo.erro;
+  return ok ? { ...estadoInicial(), ...salvo } : estadoInicial();
+}
+
+let estado = estadoSalvo();
 
 /** "1÷3+1÷6" -> "1 ÷ 3 + 1 ÷ 6" (espaços só para ficar legível no LCD). */
-function formatarExpressao(expressao) {
+function formatarExpressao(expressao, cortar = true) {
   const bonita = expressao.replace(/([+−×÷])/g, " $1 ").trim();
+  if (!cortar) return bonita;
   return bonita.length > MAX_EXPRESSAO ? "…" + bonita.slice(-(MAX_EXPRESSAO - 1)) : bonita;
 }
 
@@ -39,9 +49,32 @@ function desenhar() {
 }
 
 function apertar(tecla) {
+  const antes = estado;
   estado = aplicarTecla(estado, tecla);
+  // Um "=" que deu certo entra no histórico.
+  if (estado.concluido && !estado.erro && !antes.concluido) {
+    historico.adicionar({ conta: formatarExpressao(estado.expressao, false), valor: estado.resultado, continuar: estado.continuar });
+  }
+  historico.salvarConta(estado);
   desenhar();
 }
+
+/** Clicar numa conta do histórico manda o resultado dela para a calculadora. */
+export function usarDoHistorico(item) {
+  estado = {
+    ...estadoInicial(),
+    expressao: item.conta.replace(/ /g, ""),
+    resultado: item.valor,
+    fracao: /[\/½¼¾]/.test(item.valor),
+    concluido: true,          // o próximo operador continua a partir deste resultado
+    continuar: item.continuar,
+  };
+  historico.salvarConta(estado);
+  desenhar();
+}
+
+/** Texto do último resultado (para a aba minimizada). */
+export const ultimoResultado = () => (estado.erro ? "" : estado.resultado);
 
 // A tecla do botão é o próprio texto dele: "7", "÷", "⌫", "=" ...
 const botaoDaTecla = new Map(teclas.map((b) => [b.textContent.trim(), b]));
