@@ -60,7 +60,7 @@ Calculadora de desktop para Windows com visual de enciclopédia portátil retrô
 ### Armadilhas do pywebview (não remover)
 - `webview.start(private_mode=False, storage_path=...)`: o padrão `private_mode=True` apaga o `localStorage`.
 - `webview.start(http_port=<porta fixa>)`: com porta aleatória, a origem muda e o `localStorage` se perde.
-- `easy_drag=False` + classe `pywebview-drag-region` só no plástico vermelho (senão qualquer clique arrasta a janela).
+- `easy_drag=False` + classe `pywebview-drag-region` nas três `.face` (placas vermelhas) do `index.html` + `webview.settings['DRAG_REGION_DIRECT_TARGET_ONLY'] = True` em `app.py`. Sem o `DIRECT_TARGET_ONLY`, o pywebview também arrasta quando o clique cai num botão/tela *dentro* da região (ele sobe a árvore do DOM). Enfeites (`.lente .leds .marca .respiros .ranhura`) têm `pointer-events: none` para não roubar o clique da placa. Testar arrasto com mouse real (`SetCursorPos`/`mouse_event`): os eventos sintéticos do CDP realimentam o `screenX` e dão um deslocamento errado.
 - Na classe `Api`, guardar a janela em `self._janela` (com underline), porque atributos públicos são serializados pelo pywebview.
 - A área útil (sem a barra de tarefas) vem de `SystemParametersInfoW(SPI_GETWORKAREA)`, e não de `webview.screens`.
 - **`transparent=True` sozinho NÃO deixa a janela transparente** (aparece cinza). `app.py` aplica o truque do "vidro" do DWM (`BackColor` preto + `DwmExtendFrameIntoClientArea(-1)`) em `ativar_transparencia()`. Não trocar por `TransparencyKey`: ela deixa a janela inteira "invisível" para o mouse, e nenhum clique chega nem na concha (testado).
@@ -95,11 +95,12 @@ A janela do SO é um retângulo e não acompanha o CSS. Antes de cada animação
 - Capa vermelha (frente) com **lente azul + LEDs** no topo e **telinha LCD** mostrando números e símbolos (`+ − × ÷ ½ ¾ √ π`) **flutuando** (spans com variáveis CSS `--x`, `--dur`, `--delay`, `--rot`).
 - **Botão de abrir**: triângulo amarelo na borda livre da capa, apontando para a esquerda (direção em que ela gira). Dobradiça cilíndrica na **lateral esquerda**.
 - **A telinha é "viva"** (passo 5): os símbolos ficam sempre à deriva, devagar. O **LED vermelho da moldura** é um `<button aria-label="Bagunçar números">` com estes gestos:
-  - **Clique rápido** (soltar em menos de ~400 ms): os símbolos **agitam e aceleram** por ~2,5 s e depois voltam ao ritmo calmo.
+  - **Clique rápido** (soltar em menos de ~400 ms): **peteleco**. Cada símbolo é arremessado numa direção aleatória (e ganha um giro que balança e assenta), ricocheteia nas bordas e nos outros, e o atrito o devolve ao ritmo calmo em ~2–3 s. Sem troca de animação, então sem salto nem travadinha.
   - **Clicar e segurar**: os símbolos **param de flutuar e vibram**, com a vibração e o brilho do LED crescendo. **Após 3 s segurando, explodem**: voam para fora da tela e somem. Em seguida entram **números novos** (sorteados), que voltam a flutuar.
   - **Soltar antes dos 3 s** cancela: a vibração para e eles retomam a flutuação.
   - Tudo funciona só na capa fechada. Ao abrir, a animação pausa (a telinha some junto com a capa).
-  - Implementação: `data-tela="flutuando | agitado | vibrando | explodindo | entrando"` no `.lcd-capa`; o CSS anima cada estado a partir das variáveis de cada símbolo (`--x --y --rot --dur --delay`, mais `--dx --dy` para a direção da explosão, sorteadas pelo JS em `flutuantes.js`). `prefers-reduced-motion`: sem vibração nem explosão (só um fade).
+  - **Flutuação** = física em JS (`flutuantes.js`, a cada quadro): cada símbolo sorteia um destino em qualquer ponto da telinha, curva até ele e sorteia outro (viaja pela telinha toda); ricocheteia nas bordas e colide com os vizinhos. O JS só escreve `--cx --cy --rot` por símbolo; o `transform` é montado em `telas.css` e todos os estados (vibrar, explodir, entrar) partem dessas variáveis, então nenhuma troca de estado faz o símbolo pular. Armadilha: destino perto demais fica dentro do círculo de curva e o símbolo fica orbitando (por isso `novoAlvo` descarta destinos a menos de 80 px).
+  - Implementação: `data-tela="flutuando | vibrando | explodindo | entrando"` no `.lcd-capa` (a física só roda em `flutuando`); `--delay` (fase da vibração), `--dx --dy` (explosão a partir do centro) e `--i` (ordem de entrada) também são sorteados em `flutuantes.js`. `prefers-reduced-motion`: sem física, vibração nem explosão (só um fade).
 
 ### Aberta (como um livro / celular dobrável)
 A capa gira para a esquerda; a janela **cresce para a esquerda** sem a concha "pular".
@@ -179,7 +180,7 @@ CalcDex/
         ├── ui.js          # botões, teclado físico, LCD da calculadora
         ├── historico.js   # histórico (20) e última conta
         ├── painel.js      # tela da esquerda: HIST, CFG (SCI/TUTO/ANIM = "EM BREVE")
-        ├── flutuantes.js  # telinha viva da capa e LED que agita/explode
+        ├── flutuantes.js  # telinha viva da capa (física dos símbolos) e LED do peteleco/explosão
         └── aba.js         # minimizar, restaurar, hover, arrasto e autoMin
 ```
 
