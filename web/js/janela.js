@@ -44,3 +44,53 @@ export async function definirAtalho(combinacao) {
   if (!a) return true;
   return a.definir_atalho(combinacao);
 }
+
+// ---------------------------------------------------------------- geometria (aba lateral)
+
+/** Janela do SO no modo aba: a pílula tem 14x70; a janela tem uma folguinha em volta. */
+export const ABA = { largura: 24, altura: 84, pilulaTopo: 7 };
+
+export const ehDesktop = () => Boolean(api());
+
+/**
+ * Onde está a janela e qual é a área útil da tela (sem a barra de tarefas).
+ * No navegador, a "janela" e a "tela" são a própria página: assim a mesma conta
+ * funciona nos dois mundos (e dá para testar a animação da aba na demo web).
+ */
+export async function geometria() {
+  const a = api();
+  if (!a) {
+    const pagina = { x: 0, y: 0, largura: window.innerWidth, altura: window.innerHeight };
+    return { janela: { ...pagina }, area: { ...pagina } };
+  }
+  const [janela, area] = await Promise.all([a.posicao(), a.area_util()]);
+  return { janela, area };
+}
+
+/** Move e redimensiona a janela de uma vez. Devolve onde ela ficou. */
+export async function definirRetangulo(x, y, largura, altura) {
+  const a = api();
+  if (!a) return { x: 0, y: 0, largura: window.innerWidth, altura: window.innerHeight };
+  return a.mover_e_redimensionar(x, y, largura, altura);
+}
+
+export async function mover(x, y) {
+  const a = api();
+  if (a) await a.mover(x, y);
+}
+
+/** Largura da janela da aba (cresce para a direita, a borda esquerda fica parada). */
+export async function redimensionarAba(largura) {
+  const a = api();
+  if (a) await a.redimensionar(largura, ABA.altura, "esquerda");
+}
+
+/** Espera o navegador "enxergar" o novo tamanho da janela (o resize do SO é assíncrono). */
+export async function esperarTamanho(largura, altura) {
+  if (!api()) return;
+  for (let i = 0; i < 40; i++) {
+    if (Math.abs(window.innerWidth - largura) <= 2 && Math.abs(window.innerHeight - altura) <= 2) break;
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+}

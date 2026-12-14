@@ -193,6 +193,7 @@ def main():
         on_top=True,
         transparent=True,
         resizable=False,
+        min_size=(10, 10),  # o padrão (200x100) impediria a janela de encolher até o tamanho da aba
     )
     api.definir_janela(janela)
 

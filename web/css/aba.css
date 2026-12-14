@@ -1,0 +1,160 @@
+/* aba.css — modo minimizado: a concha vira uma pílula na borda esquerda da tela.
+   Sequência (aba.js troca data-fase; o CSS anima):
+     min-desliza -> min-espreme -> (pílula)      restaurar: res-estica -> res-desliza
+
+   As animações usam variáveis que o JS calcula para cada caso:
+     --tx / --ty  quanto a concha precisa andar até a pílula
+     --sx / --sy  fator de escala que a deixa do tamanho da pílula (14x70) */
+
+/* ---------- Palco: a concha sai do layout normal e é posicionada solta na janela grande ---------- */
+
+.palco[data-livre] {
+  display: block;
+  padding: 0;
+}
+
+.palco[data-livre] .dex {
+  position: absolute;
+  left: var(--px);
+  top: var(--py);
+}
+
+/* A concha gira em torno do centro da borda esquerda: assim, ao espremer, a borda
+   esquerda fica parada (encostada na tela) e só o resto encolhe. */
+.dex[data-fase^="min-"],
+.dex[data-fase^="res-"] {
+  transform-origin: left center;
+}
+
+/* Minimizada: a concha some (a aba é outro elemento) */
+.dex[data-modo="minimizada"] {
+  visibility: hidden;
+}
+
+/* ---------- Minimizar ---------- */
+
+.dex[data-fase="min-desliza"] { animation: min-desliza 700ms ease-in forwards; }
+.dex[data-fase="min-espreme"] { animation: min-espreme 380ms ease-in-out forwards; }
+
+/* Desliza com uma leve inclinação no meio do caminho e endireita ao encostar */
+@keyframes min-desliza {
+  from { transform: translate(0, 0) rotate(0deg); }
+  35%  { transform: translate(calc(var(--tx) * 0.3), calc(var(--ty) * 0.3)) rotate(-6deg); }
+  to   { transform: translate(var(--tx), var(--ty)) rotate(0deg); }
+}
+
+/* Por que scale(--sx, --sy)? A concha toda (300x500) é "espremida" até 14x70, sem trocar
+   de elemento: parece que ela mesma virou a pílula. */
+@keyframes min-espreme {
+  from { transform: translate(var(--tx), var(--ty)) scale(1, 1); }
+  to   { transform: translate(var(--tx), var(--ty)) scale(var(--sx), var(--sy)); }
+}
+
+/* ---------- Restaurar (o caminho inverso, com overshoot no fim) ---------- */
+
+.dex[data-fase="res-estica"] { animation: res-estica 380ms ease-out forwards; }
+.dex[data-fase="res-desliza"] { animation: res-desliza 700ms cubic-bezier(.3, 1.4, .5, 1) forwards; }
+
+@keyframes res-estica {
+  from { transform: translate(var(--tx), var(--ty)) scale(var(--sx), var(--sy)); }
+  to   { transform: translate(var(--tx), var(--ty)) scale(1, 1); }
+}
+
+@keyframes res-desliza {
+  from { transform: translate(var(--tx), var(--ty)); }
+  to   { transform: translate(0, 0); }
+}
+
+/* ---------- A pílula ---------- */
+
+.aba {
+  position: absolute;
+  left: var(--aba-x, 0px);
+  top: var(--aba-y, 7px);
+  display: none;
+  width: 14px;
+  height: 70px;
+  overflow: hidden;
+  border-radius: 0 9px 9px 0;
+  background: linear-gradient(90deg, var(--vermelho-sombra) 0%, var(--vermelho) 45%, var(--vermelho-claro) 100%);
+  box-shadow:
+    inset 0 3px 0 var(--brilho),
+    inset 0 -4px 0 var(--escurecer),
+    2px 3px 0 0 var(--vermelho-sombra),
+    2px 3px 0 var(--traco) var(--contorno),
+    0 0 0 var(--traco) var(--contorno);
+  /* o overshoot (1.3) faz a "ilha" passar um pouco do tamanho e voltar, como a ilha dinâmica */
+  transition: width 200ms cubic-bezier(.3, 1.3, .5, 1), border-radius 200ms;
+}
+
+/* A pílula só existe no modo minimizado (:has = "o palco que contém uma concha minimizada") */
+.palco:has(.dex[data-modo="minimizada"]) .aba {
+  display: block;
+}
+
+.aba.expandida {
+  width: 160px;
+  border-radius: 0 16px 16px 0;
+}
+
+.aba:focus-visible {
+  outline: 2px solid var(--amarelo);
+  outline-offset: 3px;
+}
+
+/* LED "respirando": o brilho sobe e desce devagar */
+.aba-led {
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--branco) 0 12%, var(--led-verde) 45%, var(--botao-verde-escuro) 100%);
+  box-shadow: 0 0 0 1.5px var(--contorno), 0 0 6px var(--led-verde);
+  animation: aba-respira 2.6s ease-in-out infinite;
+}
+
+@keyframes aba-respira {
+  0%, 100% { filter: brightness(0.7); box-shadow: 0 0 0 1.5px var(--contorno), 0 0 2px var(--led-verde); }
+  50%      { filter: brightness(1.25); box-shadow: 0 0 0 1.5px var(--contorno), 0 0 9px var(--led-verde); }
+}
+
+/* Mini LCD com o último resultado: só aparece quando a pílula abre (hover) */
+.aba-lcd {
+  position: absolute;
+  left: 22px;
+  right: 8px;
+  top: 14px;
+  bottom: 14px;
+  padding: 0 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: linear-gradient(var(--lcd-fundo-1), var(--lcd-fundo-2));
+  box-shadow: inset 0 0 0 2px var(--lcd-texto-fraco), 0 0 0 var(--traco) var(--contorno);
+  font-family: var(--fonte-lcd);
+  font-size: 26px;
+  line-height: 38px;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--lcd-texto);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.aba.expandida .aba-lcd {
+  opacity: 1;
+  transition-delay: 90ms;
+}
+
+/* ---------- Movimento reduzido: sem deslize nem esprema, a pílula só aparece ---------- */
+
+html[data-reduzir] {
+  .dex[data-fase^="min-"],
+  .dex[data-fase^="res-"] { animation: none; }
+
+  .aba { transition: none; }
+  .aba-led { animation: none; }
+  .palco:has(.dex[data-modo="minimizada"]) .aba { animation: fade-curto 250ms ease-out; }
+}

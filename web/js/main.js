@@ -5,9 +5,10 @@
 //   index.html?fundo=1         -> fundo cinza, só para avaliar sombras e contornos
 
 import "./movimento.js";   // primeiro: define data-reduzir antes de qualquer animação
-import { abrir, fechar, alternar } from "./estado.js";
+import { abrir, fechar, modoAtual, ocupado } from "./estado.js";
 import "./ui.js";   // só precisa ser carregado: ele mesmo liga os botões da calculadora
 import "./flutuantes.js";   // telinha viva da capa (passo 5)
+import { minimizar, restaurar } from "./aba.js";
 import "./painel.js";   // tela da esquerda: histórico e configurações
 
 const parametros = new URLSearchParams(location.search);
@@ -23,8 +24,21 @@ if (parametros.get("fundo")) {
 }
 
 document.querySelector(".botao-abrir").addEventListener("click", abrir);
-// Por enquanto "minimizar" só fecha a capa; a aba lateral entra no passo 6.
-document.querySelector(".botao-min").addEventListener("click", fechar);
+document.querySelector(".botao-min").addEventListener("click", minimizar);
 
-// O atalho global (passo 6) vai chamar numdex.alternar() via evaluate_js.
-window.numdex = { abrir, fechar, alternar };
+/** O que o atalho global faz: chama o app de volta ou o guarda, conforme o estado. */
+async function alternar() {
+  if (ocupado()) return;
+  const modo = modoAtual();
+  if (modo === "minimizada") {
+    await restaurar();
+    await abrir();
+  } else if (modo === "aberta") {
+    await minimizar();
+  } else {
+    await abrir();
+  }
+}
+
+// atalho.py chama numdex.alternar() via evaluate_js quando a combinação é apertada.
+window.numdex = { abrir, fechar, minimizar, restaurar, alternar };

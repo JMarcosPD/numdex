@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/dex.css">
   <link rel="stylesheet" href="css/telas.css">
   <link rel="stylesheet" href="css/painel.css">
+  <link rel="stylesheet" href="css/aba.css">
 </head>
 <body>
   <main class="palco">
@@ -157,6 +158,12 @@
       <!-- Dobradiça cilíndrica: fica parada na costura entre o painel e o corpo -->
       <div class="dobradica" aria-hidden="true"></div>
     </div>
+
+    <!-- ============ ABA: a pílula do modo minimizado (um botão, com aria-label) ============ -->
+    <button class="aba" id="aba" aria-label="Restaurar o Numdex">
+      <i class="aba-led" aria-hidden="true"></i>
+      <span class="aba-lcd" aria-hidden="true"></span>
+    </button>
   </main>
 
   <!-- math.js: script comum (não módulo) que cria a variável global `math`, usada por calculo.js -->

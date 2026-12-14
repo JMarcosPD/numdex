@@ -19,8 +19,6 @@ const T_GIRO = 900;
 const T_REDUZIDO = 250;   // com movimento reduzido, o giro vira um fade curto
 const T_LIGAR = 1100;
 
-const espera = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /** Espera a capa terminar de girar (evento transitionend, com rede de segurança). */
 function esperarGiro() {
   if (reduzido()) return espera(T_REDUZIDO);
@@ -42,14 +40,15 @@ function esperarGiro() {
   });
 }
 
+export const espera = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const modoAtual = () => dex.dataset.modo;
 export const ocupado = () => dex.dataset.animando === "sim";
 
-function iniciarTransicao() {
+export function iniciarTransicao() {
   dex.dataset.animando = "sim";
 }
 
-function terminarTransicao() {
+export function terminarTransicao() {
   delete dex.dataset.fase;
   delete dex.dataset.animando;
 }
