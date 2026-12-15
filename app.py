@@ -260,7 +260,10 @@ def main():
     pagina = str(PASTA_BASE / "web" / nome)
 
     # Opção de desenvolvimento: python app.py --modo=aberta  (ou --modo=fechada)
-    modo_dev = next((a.split("=")[1] for a in sys.argv if a.startswith("--modo=")), None)
+    modo_dev = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--modo=")), None)
+    # O valor vai para um evaluate_js: só aceita os modos conhecidos (nada de texto livre no JS).
+    if modo_dev not in ("aberta", "fechada"):
+        modo_dev = None
     largura = LARGURA_ABERTA if modo_dev == "aberta" else LARGURA_FECHADA
 
     api = Api()

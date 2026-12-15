@@ -1,3 +1,4 @@
-# 6.1+ corrige cliques em janelas transparentes no Windows (WebView2)
-pywebview>=6.1
-pyinstaller>=6.0
+# Versões testadas (build reproduzível). Para atualizar: mude aqui, rode o app e refaça o .exe.
+# pywebview 6.1+ corrige cliques em janelas transparentes no Windows (WebView2)
+pywebview==6.2.1
+pyinstaller==6.22.3

@@ -240,6 +240,21 @@ O padrão é `Ctrl+Alt+Espaço`. Se outro programa já usar a combinação, o LC
 - [pywebview](https://pywebview.flowrl.com) e [PyInstaller](https://pyinstaller.org)
 - Desenvolvido com **[Claude Code](https://claude.com/claude-code)** como exercício de desenvolvimento com IA.
 
+## 📄 Licença
+
+O código do Numdex está sob a licença **MIT** (ver [`LICENSE`](LICENSE)). Os componentes de terceiros mantêm as próprias licenças, e os textos acompanham os arquivos:
+
+- math.js: Apache-2.0 ([`web/vendor/mathjs-LICENSE.txt`](web/vendor/mathjs-LICENSE.txt), [`NOTICE`](web/vendor/mathjs-NOTICE.txt))
+- VT323 e Press Start 2P: SIL OFL 1.1 ([`web/fonts/`](web/fonts/LEIA-ME.md))
+
+## 🔒 Privacidade
+
+O Numdex **não coleta, não envia e não compartilha** nenhum dado. Não tem conta, telemetria, analytics nem cookies, e não acessa a internet (fontes e math.js vêm junto com o app).
+
+- **App de desktop:** o histórico (últimas 20 contas), a última conta e as configurações ficam só no seu computador, no armazenamento local do WebView2 (`%APPDATA%\Numdex`). Para apagar tudo, feche o app e apague essa pasta.
+- **Demo web:** os mesmos dados ficam só no `localStorage` do seu navegador. Para apagar, limpe os dados do site no navegador. A hospedagem (GitHub Pages) pode registrar acessos conforme a [política de privacidade do GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+- O servidor HTTP interno do app de desktop escuta só em `127.0.0.1` (não é acessível por outros computadores da rede).
+
 ## ⚖️ Aviso legal
 
 O Numdex é um projeto pessoal de estudo e portfólio. O design é **inspirado** no estilo das enciclopédias portáteis retrô dos anos 90, mas **não usa** nome, logo, Pokébola ou qualquer marca registrada, e **não tem qualquer ligação** com a Nintendo, a Game Freak, a Creatures ou a The Pokémon Company.

@@ -1,5 +1,7 @@
 # Publica a pasta web/ no GitHub Pages a cada push na main.
 # Antes do primeiro uso: Settings > Pages > Source = "GitHub Actions".
+# As Actions são fixadas pelo SHA do commit (uma tag como @v4 pode ser movida para outro código).
+# Para atualizar: gh api repos/actions/<nome>/releases/latest e depois git/ref/tags/<tag>.
 name: Publicar demo web
 
 on:
@@ -23,10 +25,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
         with:
           path: web
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
