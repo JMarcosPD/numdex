@@ -1,4 +1,4 @@
-NAO ACHOU: - **Próximo: Roadmap v2, Fase 2** (leveza: medir primeiro; t NAO ACHOU: **Fase 3: modo SCI no painel esquerdo** NAO ACHOU: - [~] Fase 2. Leveza: medido (ver "Fase 2: medições feitas") NAO ACHOU:         ├── aba.js         # minimizar, restaurar, hover, ar # CLAUDE.md — Numdex (nome provisório)
+# CLAUDE.md — Numdex (nome provisório)
 
 Calculadora de desktop para Windows com visual de enciclopédia portátil retrô (estilo Pokédex da 1ª geração): uma "concha" vermelha que **abre como um livro**, com tela LCD verde, lente azul e LEDs.
 
@@ -38,7 +38,9 @@ Calculadora de desktop para Windows com visual de enciclopédia portátil retrô
 
 ### Armadilhas do math.js e do CSS 3D (não remover)
 - O bundle local do math.js **não** tem `math.all`: `math.create(math.all, {number:'Fraction'})` ignora a config. Usar `math.create()` e depois `.config({ number: 'Fraction' })` (ver `calculo.js`).
-- `sqrt`, `sin` etc. **não aceitam Fraction** (erro "Cannot implicitly convert"). Para o modo SCI (passo 7), converter para `number` antes de chamar.
+- `sqrt`, `sin`, `log` e `!` **não aceitam Fraction** (erro "Cannot implicitly convert"). Por isso `calculo.js` tem **duas instâncias** (`criarCalculadora`): Fraction para a aritmética (exata) e `number` para o modo SCI. `ehCientifica()` escolhe: letras, `π`, `√`, `!` ou `^` na expressão vão para a de `number` (resultado só em decimal, sem fração). `x²` e `1/x` (`²`, `⁻¹`) ficam na de Fraction: `(1/3)²` = 1/9 exato.
+- **Nunca mandar `^` livre (xʸ) para a instância Fraction:** `9^9^9` montaria um número com centenas de milhões de dígitos e travaria o app (na de `number` dá `Infinity` na hora = ERRO).
+- Graus/radianos: `sin/cos/tan/asin/acos/atan` da instância `number` são substituídos (via `import` com `override`, ANTES do bloqueio de `import`) por versões nossas que leem `anguloAtual` (definido dentro de `avaliar`, que é síncrono) e arredondam em 12 casas: `sin(30°)` daria 0,49999999999999994 e `cos(90°)` 6e-17. `tan(90°)` lança erro. Complex (`√−1`, `ln(−1)`), `Infinity` (`171!`) e `NaN` (`sin⁻¹(2)`) viram ERRO em `avaliar`.
 - Em `calculo.js` o `evaluate` é guardado em `calcular` antes de `mat.import({evaluate: bloqueada...})`; sem isso o próprio cálculo quebra.
 - Elementos em `translateZ(-1px)` **não recebem cliques** no Chromium. Por isso `.corpo` só recua durante a animação e volta a `transform: none` com a concha aberta e parada (`dex.css`).
 - A concha aberta tem 660 px de largura; num navegador mais estreito (ex.: painel do VS Code) o painel esquerdo fica cortado. Testar em aba normal do navegador.
@@ -164,7 +166,7 @@ CalcDex/
 ├── .github/workflows/pages.yml   # publica web/ no GitHub Pages (precisa ativar Pages = GitHub Actions)
 └── web/
     ├── index.html
-    ├── testes.html        # roda os casos de calculo.js no navegador (98 casos)
+    ├── testes.html        # roda os casos de calculo.js no navegador (153 casos)
     ├── teste-janela.html  # checklist do passo 1 (python app.py --teste)
     ├── vendor/math.min.js # math.js 14 (local, funciona offline)
     ├── fonts/             # VT323 + Press Start 2P (OFL)
@@ -184,8 +186,9 @@ CalcDex/
         ├── casos-teste.js # casos usados por testes.html (e rodáveis no Node)
         ├── ui.js          # botões, teclado físico, LCD da calculadora
         ├── historico.js   # histórico (20) e última conta
-        ├── painel.js      # tela da esquerda: HIST, CFG (SCI/TUTO/ANIM = "EM BREVE")
+        ├── painel.js      # tela da esquerda: HIST, SCI (grade de teclas), CFG (TUTO/ANIM = "EM BREVE")
         ├── flutuantes.js  # telinha viva da capa (física dos símbolos) e LED do peteleco/explosão
+        ├── memoria.js     # economia de RAM: parado, pede ao WebView2 o nível de memória "baixo" (Api.memoria)
         └── aba.js         # minimizar, restaurar, hover, arrasto e autoMin
 ```
 
@@ -223,13 +226,28 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 - **Linha de base:** `.exe` 13,02 MB; abertura até a página pronta 2,3–2,7 s (o "~4,5 s" antigo era de outro PC); RAM privada fechada 178 MB / aberta 212 MB / minimizada 173 MB; CPU parada (% de um núcleo) fechada ~20 / aberta ~3 / **minimizada ~14**.
 - **A RAM não é do Python:** dos ~175 MB, só ~59 MB são o processo Python; o resto (~120–150 MB) são 6 processos `msedgewebview2`, que um app Tauri também teria. Trocar a casca economiza ≲ 60 MB de RAM e ~5 MB de disco (insumo do relatório do passo 5).
 - **A CPU é do JS/CSS, não do Python (0,5%):** diagnóstico por processo via CDP: capa fechada = o laço de física dos símbolos (rAF parado: 0,4%); aba minimizada = só o LED `aba-respira` (sem ele: 0%).
-- **Armadilha (não remover):** `will-change`, `contain` e animar só `opacity` **não** reduziram nada. Na janela transparente (vidro do DWM) o custo é por **quadro apresentado**, não pelo desenho (~0,3% de um núcleo por quadro/s). O que adianta é **menos quadros por segundo**. Por isso: LED em `steps(8)` (`aba.css`, ~6 q/s) e símbolos a 30 q/s no passeio calmo e 60 q/s só no peteleco/giro (`agitado()` em `flutuantes.js`; verificado no Chromium: 30 → 60 → 30 q/s). **Falta re-medir no `.exe`** (precisa fechar outros programas pesados: um jogo aberto com ~240% de CPU e o `dwm` a 53% tornaram as medições da 2ª rodada inúteis).
-- **Tamanho:** o PYZ (5,4 MB) carregava setuptools, pkg_resources, packaging, distutils, pydoc e unittest (~1,9 MB inúteis). `--exclude-module setuptools --exclude-module pkg_resources --exclude-module distutils --exclude-module _distutils_hack --exclude-module pydoc --exclude-module pydoc_data --exclude-module unittest --exclude-module test` dá **10,66 MB** (falta testar o `.exe` rodando antes de trocar o comando de build). **Não excluir `ssl`** (−1,6 MB): `webview/http.py` faz `import ssl` no topo e o app quebraria na partida. Piso realista com Python: ~10,5 MB.
+- **Armadilha (não remover):** `will-change`, `contain` e animar só `opacity` **não** reduziram nada. Na janela transparente (vidro do DWM) o custo é por **quadro apresentado**, não pelo desenho (~0,3% de um núcleo por quadro/s). O que adianta é **menos quadros por segundo**. Por isso: LED em `steps(8)` (`aba.css`, ~6 q/s) e símbolos a 30 q/s no passeio calmo e 60 q/s só no peteleco/giro (`agitado()` em `flutuantes.js`; verificado no Chromium: 30 → 60 → 30 q/s). Re-medido no `.exe`: ver "Fase 2: otimização de RAM" (um jogo aberto com ~240% de CPU e o `dwm` a 53% tornaram inúteis as medições da 2ª rodada).
+- **Tamanho:** o PYZ (5,4 MB) carregava setuptools, pkg_resources, packaging, distutils, pydoc e unittest (~1,9 MB inúteis). `--exclude-module setuptools --exclude-module pkg_resources --exclude-module distutils --exclude-module _distutils_hack --exclude-module pydoc --exclude-module pydoc_data --exclude-module unittest --exclude-module test` dá **10,66 MB** (testado rodando: virou o comando de build em "Como rodar"). **Não excluir `ssl`** (−1,6 MB): `webview/http.py` faz `import ssl` no topo e o app quebraria na partida. Piso realista com Python: ~10,5 MB.
 - Para medir de novo: abrir o `.exe` com `APPDATA` isolado e CDP na 9444, ler o "private working set" (`Win32_PerfFormattedData_PerfProc_Process.WorkingSetPrivate`) e o tempo de CPU (`KernelModeTime + UserModeTime`) de TODOS os processos do app (o exe + os `msedgewebview2` do perfil dele) durante 10 s por estado; `numdex.abrir()` / `numdex.minimizar()` trocam o estado. Cuidado: as janelas são `on_top`.
-**Fase 3: modo SCI no painel esquerdo**
-- `desenharSci()` em `painel.js`: `√ xʸ x² π e sin cos tan log ln n! ( ) 1/x` + `DEG/RAD`. Essas teclas inserem na expressão da direita (função exportada de `ui.js`, como `usarDoHistorico`).
-- Funções científicas trabalham com `number` (resultado irracional = só decimal, e F⇔D fica desativado). O indicador `SCI` acende.
-- Casos de teste: trigonometria em DEG/RAD, fatorial, potência, domínio inválido → ERRO.
+**Fase 2: otimização de RAM (2026-12-15)** — medido no `.exe` real (RAM privada somada dos 8 processos; PC sem jogo). Antes → depois, em regime estável: capa fechada **205 → 143–148 MB**, aberta **156 → 122 MB**, minimizada **165 → 124 MB**.
+- **Economia de RAM (`memoria.js`, `janela.memoria()`, `Api.memoria()` em `app.py`):** pede ao WebView2 `CoreWebView2.MemoryUsageTargetLevel = Low` (API oficial da Microsoft) quando o app está parado: **3 s** com a aba minimizada, **30 s** com a concha fechada/aberta. Qualquer atividade (mouse, teclado, mudança de `data-modo`/`data-fase`/`data-animando`, inclusive pelo atalho global) volta ao `Normal`. Medido: renderer da aba 47 → 5–8 MB (−42 MB), CPU parada 4,9 → 1,1%, 1ª resposta do renderer ~1 ms, hover expande em ~45 ms. Parado 30 s com a concha fechada ou aberta: −18 MB. Opção `ECONOMIA DE RAM` no CFG (`config.economiaRam`, padrão SIM; só aparece no desktop; o menu CFG agora rola, como o HIST).
+  - O nível **não volta sozinho ao normal**: quem pede "baixo" tem de pedir "normal". `form.Invoke` é obrigatório (o WebView2 só aceita a thread da interface).
+  - `TrySuspend` NÃO serve: exige `IsVisible = false`, e a pílula é visível. Não misturar os dois.
+- **Laço dos símbolos (`flutuantes.js`):** em regime estável o renderer da capa fechada ficou em **34 MB (antes 78 MB)**. Forçar uma coleta de lixo derruba o antigo para 34 MB: ~44 MB eram lixo acumulado pelo laço a 60 q/s. Sem vazamento (estável por 3 min). Há um **pico transitório** (~70–90 MB) nos primeiros ~30 s depois de carregar a página: medir RAM só depois de ≥ 60 s.
+- **CPU:** aba minimizada 13,8% → 5,5% (medição alternada A B A B entre os dois `.exe`). **Capa fechada: ganho NÃO provado** (8–16% entre execuções iguais; na mesma sessão deu 9,2% × 11,2%): o ruído da máquina (Spotify/Steam/jogos usando a GPU) é maior que o efeito. Se importar, investigar com o Chrome Tracing / DevTools Performance.
+- **math.js (630 KB): não vale trocar.** Descontando um controle de 1 script: heap JS +2,8 MB, renderer +8 MB (4–5% do total), CPU zero (só roda no `=`). Opção barata futura: *custom bundle* (`mathjs/number` + Fraction).
+- **Camadas do Chromium: nada a otimizar.** 21–23 layers, ~3 MB de textura (LayerTree via CDP); o renderer cresce só ~4 MB ao abrir. O "+33 MB" de uma medição anterior era ruído.
+- **Custo da casca (a mesma página, host medido à parte):** Python (código-fonte) 43,7 MB; `.exe` PyInstaller antigo 59,7 MB; `.exe` enxuto 45,3 MB; **host C# mínimo (WinForms + WebView2, sem Python) 6,3 MB**, abrindo em 0,6 s (contra ~1,7 s). O WebView2 fica em ~115–135 MB nos quatro. Ganho estimado de trocar a casca: ~40 MB (aba ≈ 83 MB). O C# compila com o `csc.exe` do .NET Framework que já vem no Windows, com as DLLs que o pywebview traz. **Decisão do usuário (2026-12-15): não trocar agora**; dá para retomar com estes números. Para a origem estável do `localStorage` num host novo: `SetVirtualHostNameToFolderMapping` no lugar da porta fixa 42017.
+- **Não adotado (de propósito):** `--disable-gpu` (a Microsoft desaconselha), flags do Chromium em produção (não suportadas), `EmptyWorkingSet` (só muda o número do Gerenciador), V8 `--lite-mode` (~2 MB de ganho, com custo de CPU), destruir/recriar o WebView, trocar a interface por Slint/Qt/Sciter.
+- **Como medir (armadilhas):** abrir o `.exe` com `APPDATA` isolado e CDP na 9444; somar `WorkingSetPrivate` (o "Memória" do Gerenciador) de TODOS os processos do app (o exe + os `msedgewebview2` da pasta de dados dele), rotulando pelo `--type=` (gpu-process, renderer, utility, crashpad); comparar duas versões **alternando** (A B A B) na mesma sessão; fechar jogos e apps pesados antes. As janelas são `on_top`.
+
+**Fase 3: modo SCI no painel esquerdo (feito em 2026-12-15)**
+- `desenharSci()` em `painel.js`: grade 4×4 dentro do LCD (`.sci-grade`, `.sci-tecla` em `painel.css`): `DEG/RAD` (salvo em `config.angulo`), `INV`, `π`, `e` / `sin cos tan √` / `log ln xʸ x²` / `n! 1/x ( )`. `INV` troca sin/cos/tan pelas inversas (`sin⁻¹`…), `log` por `10ˣ` e `ln` por `eˣ`, e desliga sozinho depois de uma tecla (não é salvo). Sobra espaço para a 5ª fileira (memória, Fase 4).
+- As teclas chamam `apertarTecla()` de `ui.js` (mesmas travas dos botões: só com a concha aberta e parada). O ângulo vai no estado (`estado.angulo`, copiado de `config` em `apertar`).
+- Cada tecla entra na expressão como um "pedaço" (`FUNCOES`, `CONSTANTES`, `POSFIXOS` em `calculo.js`): `sin(`, `π`, `²`, `⁻¹`, `!`, `^`. Multiplicação implícita: `2π` → `2×π`, `2sin(` → `2×sin(`, `5²3` → `5²×3`. O `⌫` apaga o pedaço inteiro (`sin(`, `⁻¹`). `^` e pós-fixos só entram depois de um valor; depois de `^` só o `−`. Depois de `=`, `^` e pós-fixos continuam a partir do resultado, entre parênteses se for fração ou negativo: `(2/3)²` = 4/9 (sem os parênteses, `2/3²` daria 2/9).
+- Indicador `SCI` do LCD da direita aceso com o painel no modo SCI. Teclado físico: `^`, `!` e `p` (π).
+- Os sobrescritos (`² ¹ ⁻ ʸ ˣ`) entraram no `unicode-range` da fonte `Simbolos` (`base.css`): a VT323 não os tem.
+- Testes: 153 casos (55 novos: valores, DEG × RAD, erros de domínio, exatidão de x²/1/x, teclas, ⌫, continuação) + 23 verificações de interface no Edge headless.
 
 **Fase 4: uso no dia a dia**
 - `%` comercial (`200+10%` = 220; `50×10%` = 5).
@@ -242,7 +260,7 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 
 ## Como rodar
 - Interface (desenvolvimento): abrir `web/index.html` com a extensão **Live Server** do VS Code.
-- Testes do cálculo: abrir `web/testes.html` no Live Server (esperado: 98/98).
+- Testes do cálculo: abrir `web/testes.html` no Live Server (esperado: 153/153).
 - Abrir num navegador **de verdade** (não no painel do VS Code): a concha aberta tem 660 px e fica cortada em painéis estreitos.
 - Animações: se o Windows estiver com "Mostrar animações" desligado, tudo vira fade. Forçar: `index.html?movimento=1` ou `CFG → ANIMAÇÕES → SEMPRE`.
 - Node.js (opcional) só serve para checar JS (`node --check arquivo.js`) e rodar os casos de teste fora do navegador.
@@ -265,20 +283,20 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 - [x] 4. Calculadora básica + frações (calculo.js + ui.js + testes.html 38/38; teclado físico; sqrt/sin com fração ficam para o passo 7)
 - [x] 5. Telinha viva (flutuantes.js + telas.css; clique rápido, segurar, explodir e números novos testados no Chromium)
 - [x] 6. Minimizar/aba/restaurar + painel (HIST, CFG) + atalho (testado no app real: palco, aba, hover, arrasto, autoMin e atalho global; `Ctrl+Alt+Espaço` estava ocupado no PC de desenvolvimento)
-- [ ] 7. Painel: SCI, TUTO, ANIM
+- [~] 7. Painel: SCI feito (Fase 3 do roadmap v2); TUTO e ANIM pendentes
 - [~] 8. Build, Pages, GIF e README (feitos: build testado, README com capturas, workflow do Pages, repositório criado e enviado; faltam: ativar o Pages, GIF, licença)
 
 ### Roadmap v2 (ver seção acima)
 - [x] Fase 1. Fração ⇄ decimal com vírgula (botão DEC/FRAC no LCD + tecla F; tecla `,` na tela; histórico e última conta da v1 migrados na leitura; 98/98 casos no Node + 13 verificações de UI no Edge headless via CDP; botões de casas decimais: ver acima, +22 verificações de UI)
-- [~] Fase 2. Leveza: medido (ver "Fase 2: medições feitas"); feitos: LED em degraus, símbolos a 30 q/s no calmo; faltam: re-medir no `.exe`, testar o build enxuto, decidir o motor próprio (confirmar com o usuário) e o relatório Tauri
-- [ ] Fase 3. Modo SCI no painel esquerdo (substitui o passo 7/SCI)
+- [x] Fase 2. Leveza: RAM −25 a −30% (economia de RAM por nível de memória, build enxuto, laço dos símbolos a 30 q/s, LED em degraus; ver "Fase 2: otimização de RAM"). Decidido: manter o math.js (~8 MB, zero de CPU) e não trocar a casca Python por C# agora (−40 MB estimados; números registrados)
+- [x] Fase 3. Modo SCI no painel esquerdo (153/153 casos no Node + 23 verificações de interface no Edge headless; ver "Fase 3")
 - [ ] Fase 4. Dia a dia: %, Ctrl+C/V, atalho abre pronto, milhar, memória M+ M− MR MC
 - [ ] Fase 5. Fechar o passo 8 (Pages, GIF, LICENSE, escala 125%)
 
 ### Estado atual e pendências (para retomar em outro chat)
 - **MVP (passos 1–6) completo e o `.exe` (PyInstaller) testado**: 31 verificações no app empacotado (calculadora e frações, arrasto da janela com mouse real, minimizar → aba → hover → arrasto da aba → clique para restaurar, atalho global, ícone, `localStorage` entre execuções). Scripts de teste ficam fora do repositório (CDP na porta 9444; usar outro `APPDATA` para não mexer nas configurações reais).
-- **Passo 7 (SCI/TUTO/ANIM) adiado de propósito** (hoje "EM BREVE" em `painel.js`); o usuário quer voltar a ele depois do passo 8. Para o SCI: `sqrt`/`sin`/`cos`/`tan` não aceitam Fraction no math.js (converter para `number`); `calculo.js` já aceita `π` e `√` na entrada.
-- **Próximo: Roadmap v2, Fase 2** (leveza: medir primeiro; trocar o math.js só depois de confirmar com o usuário). O passo 8 segue pendente em paralelo — (repositório já criado e enviado) ativar Settings > Pages > Source = GitHub Actions (o `pages.yml` já existe), gravar o GIF (ScreenToGif) para o topo do README, escolher a licença (ainda não há `LICENSE`; math.js é Apache-2.0, fontes OFL). O README já existe (com capturas em `docs/img/`, geradas por CDP com fundo transparente).
+- **TUTO e ANIM** ainda mostram "EM BREVE" em `painel.js` (o SCI foi feito na Fase 3).
+- **Próximo: Roadmap v2, Fase 4** (dia a dia: %, Ctrl+C/V, atalho abre pronto, memória M+ M− MR MC na 5ª fileira do SCI). O passo 8 segue pendente em paralelo — (repositório já criado e enviado) ativar Settings > Pages > Source = GitHub Actions (o `pages.yml` já existe), gravar o GIF (ScreenToGif) para o topo do README, escolher a licença (ainda não há `LICENSE`; math.js é Apache-2.0, fontes OFL). O README já existe (com capturas em `docs/img/`, geradas por CDP com fundo transparente).
 - **Histórico limpo (2026-12-14):** os ícones antigos com Pokébola foram removidos do histórico local (`filter-branch`; `icone.ico` agora só nasce no commit dos ícones novos). A branch local `backup-antes-de-limpar` guarda o histórico original (com Pokébola): **nunca dar push nela**; pode ser apagada depois do push. Repositório publicado em https://github.com/JMarcosPD/numdex (só a `main` foi enviada).
 - **Fechar normalmente grava o `localStorage`; matar o processo (`taskkill /F`, Gerenciador) perde as últimas alterações** (o Chromium grava em lotes).
 - Ainda **não testado**: escala do Windows em 125% (o PC de desenvolvimento está em 100%, tela 1366x768).

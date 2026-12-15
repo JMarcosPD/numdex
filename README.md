@@ -1,4 +1,4 @@
-NAO ACHOU: - [x] Botões `−,0` / `+,0` para diminuir ou aumentar as casa NAO ACHOU: Gera `dist\Numdex.exe` (~14 MB). Como o `--onefile` extrai t NAO ACHOU: pyinstaller --onefile --noconsole --name Numdex --icon icone <div align="center">
+<div align="center">
 
 # 📟 Numdex
 
@@ -140,7 +140,7 @@ CalcDex/
 │   └── pages.yml           # publica web/ no GitHub Pages
 └── web/
     ├── index.html
-    ├── testes.html         # roda os 98 casos de calculo.js no navegador
+    ├── testes.html         # roda os 153 casos de calculo.js no navegador
     ├── teste-janela.html   # checklist de testes da janela (python app.py --teste)
     ├── vendor/math.min.js  # math.js 14 (local, funciona offline)
     ├── fonts/              # VT323 + Press Start 2P
@@ -160,7 +160,7 @@ CalcDex/
         ├── casos-teste.js  # casos usados por testes.html
         ├── ui.js           # botões, teclado físico, LCD da calculadora
         ├── historico.js    # histórico (20) e última conta
-        ├── painel.js       # tela da esquerda: HIST, CFG
+        ├── painel.js       # tela da esquerda: HIST, SCI, CFG
         ├── flutuantes.js   # física dos símbolos e LED do peteleco/explosão
         ├── memoria.js      # economia de RAM: parado, pede ao WebView2 o nível de memória "baixo"
         └── aba.js          # minimizar, restaurar, hover, arrasto e auto-minimizar
@@ -184,7 +184,7 @@ Abra `web/index.html` com a extensão **Live Server** do VS Code (ou qualquer se
 
 - Ver cada estado: `index.html?modo=aberta&fundo=1` (ou `?modo=fechada`).
 - Forçar animações mesmo com "Mostrar animações" desligado no Windows: `index.html?movimento=1`.
-- Testes do cálculo: abra `web/testes.html` (esperado: **98/98**).
+- Testes do cálculo: abra `web/testes.html` (esperado: **153/153**).
 
 ### App de desktop (Windows)
 
@@ -199,10 +199,13 @@ python app.py                  # ou: python app.py --modo=aberta
 
 ```powershell
 pyinstaller --onefile --noconsole --name Numdex --icon icone.ico `
-  --add-data "web;web" --add-data "icone-barra.ico;." app.py
+  --add-data "web;web" --add-data "icone-barra.ico;." `
+  --exclude-module setuptools --exclude-module pkg_resources --exclude-module distutils `
+  --exclude-module _distutils_hack --exclude-module pydoc --exclude-module pydoc_data `
+  --exclude-module unittest --exclude-module test app.py
 ```
 
-Gera `dist\Numdex.exe` (~14 MB). Como o `--onefile` extrai tudo numa pasta temporária, a primeira abertura leva ~4,5 s.
+Gera `dist\Numdex.exe` (~10,7 MB, abre em ~1,7 s). Os `--exclude-module` tiram módulos de instalação e de testes que o app nunca usa (menos 2,4 MB no arquivo e 14 MB de RAM). Não exclua o `ssl`: o pywebview o importa na partida.
 
 ### Atalho global
 
@@ -221,7 +224,8 @@ O padrão é `Ctrl+Alt+Espaço`. Se outro programa já usar a combinação, o LC
 - [x] Telinha viva (flutuar, peteleco, vibrar, explodir)
 - [x] Aba lateral, histórico, configurações e atalho global
 - [x] Empacotamento em `.exe`
-- [ ] Modo **SCI** (√, xʸ, π, sin/cos/tan)
+- [x] Economia de RAM: parado, o app pede ao WebView2 o nível de memória baixo (a aba minimizada cai ~42 MB); opção no menu CFG
+- [x] Modo **SCI** no painel esquerdo: sin/cos/tan e inversas (graus ou radianos), log, ln, 10ˣ, eˣ, √, xʸ, x², 1/x, n!, π, e
 - [ ] Modo **TUTO** (dicas com texto "digitado")
 - [ ] Modo **ANIM** (protetor de tela em pixel-art)
 - [ ] Testar com escala do Windows em 125%
