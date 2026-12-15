@@ -142,15 +142,35 @@ function peteleco() {
   }
 }
 
+// Quadros por segundo no passeio calmo. Medido no .exe: na janela transparente do app, cada
+// quadro que muda a tela custa CPU/GPU (a 60 q/s a capa fechada gastava ~20% de um núcleo,
+// quase tudo nisto). Os símbolos andam 42–72 px/s: a 30 q/s dão ≤ 2,4 px por quadro, e o olho
+// não percebe a diferença. Já o peteleco (até 420 px/s) e o giro pedem os 60 q/s.
+const INTERVALO_CALMO = 1000 / 30;
+
+/** Algum símbolo está rápido, girando ou ainda assentando de um peteleco? Então precisa de 60 q/s. */
+function agitado() {
+  return corpos.some(
+    (c) =>
+      Math.hypot(c.vx, c.vy) > c.cruzeiro * 1.5 ||
+      Math.abs(c.vgiro) > 20 ||
+      Math.abs(c.giro - 360 * Math.round(c.giro / 360)) > 2,
+  );
+}
+
 // Laço de animação: roda sempre, mas só mexe nos símbolos quando a telinha está "flutuando",
 // a capa está fechada e o movimento não foi reduzido. `dt` é limitado para que, depois de
-// uma pausa (janela escondida), os símbolos não "pulem".
+// uma pausa (janela escondida), os símbolos não "pulem". Um quadro que não faz nada (return
+// cedo) não repinta a tela, então não custa quase nada.
 let ultimoQuadro = performance.now();
 function quadro(agora) {
   requestAnimationFrame(quadro);
-  const dt = Math.min(0.05, (agora - ultimoQuadro) / 1000);
+  const ativo = lcd.dataset.tela === "flutuando" && modoAtual() === "fechada" && !reduzido();
+  const decorrido = agora - ultimoQuadro;
+  // Calmo: pula o quadro se ainda não passou 1/30 s (folga de 4 ms para a irregularidade dos quadros).
+  if (ativo && decorrido < INTERVALO_CALMO - 4 && !agitado()) return;
   ultimoQuadro = agora;
-  if (lcd.dataset.tela === "flutuando" && modoAtual() === "fechada" && !reduzido()) passo(dt);
+  if (ativo) passo(Math.min(0.05, decorrido / 1000));
 }
 
 // ---------------------------------------------------------------- sorteios

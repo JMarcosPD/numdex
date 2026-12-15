@@ -219,6 +219,13 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 4. PyInstaller: `--exclude-module`, `--onedir` e UPX; medir o ganho de cada um.
 5. **Relatório Tauri × pywebview** com os números (tamanho, RAM, abertura, esforço de portar transparência DWM, palco, atalho global, ícones, `localStorage`, e a curva de Rust). **O usuário decide depois**, com os dados na mão.
 
+**Fase 2: medições feitas (2026-12-14)** — `.exe` `--onefile` (Python 3.11, pywebview 6.2.1), Win11, 12 núcleos, app aberto de verdade com `--remote-debugging-port=9444` e `APPDATA` isolado:
+- **Linha de base:** `.exe` 13,02 MB; abertura até a página pronta 2,3–2,7 s (o "~4,5 s" antigo era de outro PC); RAM privada fechada 178 MB / aberta 212 MB / minimizada 173 MB; CPU parada (% de um núcleo) fechada ~20 / aberta ~3 / **minimizada ~14**.
+- **A RAM não é do Python:** dos ~175 MB, só ~59 MB são o processo Python; o resto (~120–150 MB) são 6 processos `msedgewebview2`, que um app Tauri também teria. Trocar a casca economiza ≲ 60 MB de RAM e ~5 MB de disco (insumo do relatório do passo 5).
+- **A CPU é do JS/CSS, não do Python (0,5%):** diagnóstico por processo via CDP: capa fechada = o laço de física dos símbolos (rAF parado: 0,4%); aba minimizada = só o LED `aba-respira` (sem ele: 0%).
+- **Armadilha (não remover):** `will-change`, `contain` e animar só `opacity` **não** reduziram nada. Na janela transparente (vidro do DWM) o custo é por **quadro apresentado**, não pelo desenho (~0,3% de um núcleo por quadro/s). O que adianta é **menos quadros por segundo**. Por isso: LED em `steps(8)` (`aba.css`, ~6 q/s) e símbolos a 30 q/s no passeio calmo e 60 q/s só no peteleco/giro (`agitado()` em `flutuantes.js`; verificado no Chromium: 30 → 60 → 30 q/s). **Falta re-medir no `.exe`** (precisa fechar outros programas pesados: um jogo aberto com ~240% de CPU e o `dwm` a 53% tornaram as medições da 2ª rodada inúteis).
+- **Tamanho:** o PYZ (5,4 MB) carregava setuptools, pkg_resources, packaging, distutils, pydoc e unittest (~1,9 MB inúteis). `--exclude-module setuptools --exclude-module pkg_resources --exclude-module distutils --exclude-module _distutils_hack --exclude-module pydoc --exclude-module pydoc_data --exclude-module unittest --exclude-module test` dá **10,66 MB** (falta testar o `.exe` rodando antes de trocar o comando de build). **Não excluir `ssl`** (−1,6 MB): `webview/http.py` faz `import ssl` no topo e o app quebraria na partida. Piso realista com Python: ~10,5 MB.
+- Para medir de novo: abrir o `.exe` com `APPDATA` isolado e CDP na 9444, ler o "private working set" (`Win32_PerfFormattedData_PerfProc_Process.WorkingSetPrivate`) e o tempo de CPU (`KernelModeTime + UserModeTime`) de TODOS os processos do app (o exe + os `msedgewebview2` do perfil dele) durante 10 s por estado; `numdex.abrir()` / `numdex.minimizar()` trocam o estado. Cuidado: as janelas são `on_top`.
 **Fase 3: modo SCI no painel esquerdo**
 - `desenharSci()` em `painel.js`: `√ xʸ x² π e sin cos tan log ln n! ( ) 1/x` + `DEG/RAD`. Essas teclas inserem na expressão da direita (função exportada de `ui.js`, como `usarDoHistorico`).
 - Funções científicas trabalham com `number` (resultado irracional = só decimal, e F⇔D fica desativado). O indicador `SCI` acende.
@@ -263,7 +270,7 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 
 ### Roadmap v2 (ver seção acima)
 - [x] Fase 1. Fração ⇄ decimal com vírgula (botão DEC/FRAC no LCD + tecla F; tecla `,` na tela; histórico e última conta da v1 migrados na leitura; 98/98 casos no Node + 13 verificações de UI no Edge headless via CDP; botões de casas decimais: ver acima, +22 verificações de UI)
-- [ ] Fase 2. Leveza: medir, motor próprio no lugar do math.js, CPU parada, PyInstaller, relatório Tauri
+- [~] Fase 2. Leveza: medido (ver "Fase 2: medições feitas"); feitos: LED em degraus, símbolos a 30 q/s no calmo; faltam: re-medir no `.exe`, testar o build enxuto, decidir o motor próprio (confirmar com o usuário) e o relatório Tauri
 - [ ] Fase 3. Modo SCI no painel esquerdo (substitui o passo 7/SCI)
 - [ ] Fase 4. Dia a dia: %, Ctrl+C/V, atalho abre pronto, milhar, memória M+ M− MR MC
 - [ ] Fase 5. Fechar o passo 8 (Pages, GIF, LICENSE, escala 125%)

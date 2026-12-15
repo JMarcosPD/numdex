@@ -132,7 +132,10 @@
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, var(--branco) 0 12%, var(--led-verde) 45%, var(--botao-verde-escuro) 100%);
   box-shadow: 0 0 0 1.5px var(--contorno), 0 0 6px var(--led-verde);
-  animation: aba-respira 2.6s ease-in-out infinite;
+  /* steps(8): o brilho muda em degraus (~6 quadros/s), como o pulso de um LED antigo.
+     Suave (ease-in-out, 60 q/s) custava ~18% de um núcleo parado na aba: na janela transparente
+     cada quadro apresentado tem custo, e filter/box-shadow não rodam na GPU. Medido no .exe. */
+  animation: aba-respira 2.6s steps(8) infinite;
 }
 
 @keyframes aba-respira {
