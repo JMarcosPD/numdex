@@ -15,10 +15,11 @@ export const padrao = {
   atalho: "Ctrl+Alt+Space",
   exibicao: "decimal",     // 'decimal' | 'fracao': botão DEC/FRAC do LCD (a última escolha fica salva)
   economiaRam: true,       // parado, pede ao WebView2 para usar menos memória (memoria.js)
+  angulo: "DEG",           // 'DEG' | 'RAD': sin/cos/tan do modo SCI em graus ou radianos
 };
 
 // Chaves que só aceitam alguns valores (o tipo certo não basta: "abc" também é string).
-const VALORES_ACEITOS = { exibicao: ["decimal", "fracao"] };
+const VALORES_ACEITOS = { exibicao: ["decimal", "fracao"], angulo: ["DEG", "RAD"] };
 
 function carregar() {
   try {

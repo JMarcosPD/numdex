@@ -17,6 +17,13 @@ const mostrar = (expressao, exibicao) => {
   return r.erro ? "ERRO" : exibir(r.decimal, r.fracao, exibicao);
 };
 const dec = (expressao) => mostrar(expressao, "decimal");
+/** Decimal com o ângulo escolhido ("DEG" ou "RAD"). */
+const decAng = (expressao, angulo) => {
+  const r = avaliar(expressao, angulo);
+  return r.erro ? "ERRO" : exibir(r.decimal, r.fracao, "decimal");
+};
+/** Aperta as teclas com a calculadora em graus ou radianos. */
+const digitarEm = (angulo, teclas) => teclas.reduce(aplicarTecla, { ...estadoInicial(), angulo });
 const frac = (expressao) => mostrar(expressao, "fracao");
 const tela = (estado, exibicao) => exibir(resultadoNaTela(estado), estado.fracao, exibicao);
 
@@ -144,5 +151,64 @@ export const casos = [
   ["negativo: −2÷3= até 2 casas: -0,67", () => tela(comCasas(["−", "2", "÷", "3", "="], ...menos(8)), "decimal"), "-0,67"],
   ["milhar com casas: 100÷3= até 2 casas: 33,33", () => tela(comCasas(["1", "0", "0", "÷", "3", "="], ...menos(6)), "decimal"), "33,33"],
   ["milhar: 2000÷3= até 2 casas: 666,67", () => tela(comCasas(["2", "0", "0", "0", "÷", "3", "="], ...menos(5)), "decimal"), "666,67"],
+  // --- modo SCI: valores (graus é o padrão)
+  ["SCI: √(9) = 3", () => dec("√(9)"), "3"],
+  ["SCI: √(2) = 1,414213562", () => dec("√(2)"), "1,414213562"],
+  ["SCI: √(2)×√(2) = 2 (o erro da 16ª casa some)", () => dec("√(2)×√(2)"), "2"],
+  ["SCI: sin(30°) = 0,5", () => dec("sin(30)"), "0,5"],
+  ["SCI: cos(90°) = 0 (e não 6e-17)", () => dec("cos(90)"), "0"],
+  ["SCI: tan(45°) = 1", () => dec("tan(45)"), "1"],
+  ["SCI: tan(90°) = ERRO", () => dec("tan(90)"), "ERRO"],
+  ["SCI: sin⁻¹(1) = 90°", () => dec("sin⁻¹(1)"), "90"],
+  ["SCI: cos⁻¹(0,5) = 60°", () => dec("cos⁻¹(0.5)"), "60"],
+  ["SCI: sin⁻¹(2) = ERRO (fora de -1..1)", () => dec("sin⁻¹(2)"), "ERRO"],
+  ["SCI RAD: sin(π÷2) = 1", () => decAng("sin(π÷2)", "RAD"), "1"],
+  ["SCI RAD: cos(π) = -1", () => decAng("cos(π)", "RAD"), "-1"],
+  ["SCI RAD: sin⁻¹(1) = 1,570796327", () => decAng("sin⁻¹(1)", "RAD"), "1,570796327"],
+  ["SCI: log(1000) = 3", () => dec("log(1000)"), "3"],
+  ["SCI: ln(e) = 1", () => dec("ln(e)"), "1"],
+  ["SCI: ln(0) = ERRO", () => dec("ln(0)"), "ERRO"],
+  ["SCI: ln(−1) = ERRO (seria complexo)", () => dec("ln(−1)"), "ERRO"],
+  ["SCI: √(−1) = ERRO (seria complexo)", () => dec("√(−1)"), "ERRO"],
+  ["SCI: π = 3,141592654", () => dec("π"), "3,141592654"],
+  ["SCI: e = 2,718281828", () => dec("e"), "2,718281828"],
+  ["SCI: 10^(2) = 100 (10ˣ)", () => dec("10^(2"), "100"],
+  ["SCI: e^(1) = e (eˣ)", () => dec("e^(1"), "2,718281828"],
+  ["SCI: 2^10 = 1.024", () => dec("2^10"), "1.024"],
+  ["SCI: 2^0,5 = 1,414213562", () => dec("2^0.5"), "1,414213562"],
+  ["SCI: 2^−1 = 0,5", () => dec("2^−1"), "0,5"],
+  ["SCI: −2^2 = -4 (a potência vem antes do sinal)", () => dec("−2^2"), "-4"],
+  ["SCI: 9^9^9 = ERRO na hora (não trava)", () => dec("9^9^9"), "ERRO"],
+  ["SCI: 5! = 120", () => dec("5!"), "120"],
+  ["SCI: 171! = ERRO (infinito)", () => dec("171!"), "ERRO"],
+  ["SCI: fração exata com x²: (1÷3)² = 1/9", () => frac("(1÷3)²"), "1/9"],
+  ["SCI: fração exata com 1/x: 4⁻¹ = ¼", () => frac("4⁻¹"), "¼"],
+  ["SCI: 0⁻¹ = ERRO", () => dec("0⁻¹"), "ERRO"],
+  ["SCI: resultado irracional não tem fração", () => avaliar("√(2)").fracao, null],
+
+  // --- modo SCI: teclas
+  ["teclas: 2 sin( 30 ) = -> 2×sin(30) = 1", () => digitar(["2", "sin(", "3", "0", ")", "="]).resultado, "1"],
+  ["teclas: multiplicação implícita antes da função", () => digitar(["2", "sin("]).expressao, "2×sin("],
+  ["teclas: 2 π -> 2×π", () => digitar(["2", "π"]).expressao, "2×π"],
+  ["teclas: π 2 -> π×2", () => digitar(["π", "2"]).expressao, "π×2"],
+  ["teclas: 5 ² 3 -> 5²×3", () => digitar(["5", "²", "3"]).expressao, "5²×3"],
+  ["teclas: 5 ² = -> 25", () => digitar(["5", "²", "="]).resultado, "25"],
+  ["teclas: 5 ! = -> 120", () => digitar(["5", "!", "="]).resultado, "120"],
+  ["teclas: ² no começo é ignorado", () => digitar(["²"]).expressao, ""],
+  ["teclas: ^ depois de operador é ignorado", () => digitar(["2", "+", "^"]).expressao, "2+"],
+  ["teclas: depois de ^ só o − entra", () => digitar(["2", "^", "×", "−", "1"]).expressao, "2^−1"],
+  ["teclas: 2 ^ 3 = -> 8", () => digitar(["2", "^", "3", "="]).resultado, "8"],
+  ["teclas: ) logo depois de sin( é ignorado", () => digitar(["sin(", ")"]).expressao, "sin("],
+  ["teclas: ⌫ apaga a função inteira", () => digitar(["sin(", "⌫"]).expressao, ""],
+  ["teclas: ⌫ apaga o ⁻¹ inteiro", () => digitar(["4", "⁻¹", "⌫"]).expressao, "4"],
+  ["teclas: parêntese da função fecha sozinho: √(9 = -> 3", () => digitar(["√(", "9", "="]).resultado, "3"],
+  ["teclas: graus x radianos (sin(90) em DEG = 1)", () => digitarEm("DEG", ["sin(", "9", "0", "="]).resultado, "1"],
+  ["teclas: graus x radianos (sin(90) em RAD = 0,8939966636)", () => tela(digitarEm("RAD", ["sin(", "9", "0", "="]), "decimal"), "0,8939966636"],
+  ["continuar: 2÷3 = ² -> (2/3)² = 4/9 (entre parênteses)", () => digitar(["2", "÷", "3", "=", "²", "="]).fracao, "4/9"],
+  ["continuar: 5 = ² -> 5² sem parênteses", () => digitar(["5", "=", "²"]).expressao, "5²"],
+  ["continuar: −3 = ² -> 9", () => digitar(["−", "3", "=", "²", "="]).resultado, "9"],
+  ["continuar: função depois de = recomeça", () => digitar(["5", "=", "sin("]).expressao, "sin("],
+  ["expressão no LCD: 1234×sin(30) -> 1.234 × sin(30)", () => formatarExpressao("1234×sin(30)"), "1.234 × sin(30)"],
+
   ["decimal de irracional (1,414213562): máximo = as 9 casas que ele tem", () => limitesDeCasas({ ...estadoInicial(), concluido: true, resultado: "1.414213562", continuar: "1.414213562" }).maximo, 9],
 ];

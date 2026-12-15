@@ -12,6 +12,7 @@ const lcd = document.querySelector(".corpo .lcd-calc");
 const campoExpressao = lcd.querySelector(".lcd-expressao");
 const campoResultado = lcd.querySelector(".lcd-resultado");
 const botaoExibicao = lcd.querySelector(".botao-exibicao");
+const indicadorSci = [...lcd.querySelectorAll(".lcd-status .ind")].find((el) => el.textContent.trim() === "SCI");
 const botaoMenosCasas = lcd.querySelector(".botao-casas[data-delta='-1']");
 const botaoMaisCasas = lcd.querySelector(".botao-casas[data-delta='1']");
 const teclas = [...document.querySelectorAll(".teclado .tecla")];
@@ -74,6 +75,9 @@ function desenhar() {
 
   // Botões de casas decimais: só acendem num resultado decimal que tenha o que arredondar.
   // Em FRAC (mostrando 1/3) ficam apagados: arredondar só faz sentido no decimal.
+  // Indicador SCI: aceso com o painel da esquerda no modo científico.
+  indicadorSci.classList.toggle("ind-fraco", config().modoPainel !== "SCI");
+
   const limites = limitesDeCasas(estado);
   const usaveis = !(fracao && estado.fracao);
   botaoMenosCasas.disabled = !(limites.podeMenos && usaveis);
@@ -84,7 +88,8 @@ function desenhar() {
 
 function apertar(tecla) {
   const antes = estado;
-  estado = aplicarTecla(estado, tecla);
+  // O ângulo (graus/radianos) é escolhido no painel SCI e fica salvo em config.
+  estado = aplicarTecla({ ...estado, angulo: config().angulo }, tecla);
   // Um "=" que deu certo entra no histórico.
   if (estado.concluido && !estado.erro && !antes.concluido) {
     historico.adicionar({ expressao: estado.expressao, valor: estado.resultado, fracao: estado.fracao, continuar: estado.continuar });
@@ -98,9 +103,9 @@ function alternarExibicao() {
   definir("exibicao", config().exibicao === "fracao" ? "decimal" : "fracao");
 }
 
-// Quem muda a exibição (aqui ou em outro lugar) dispara o redesenho.
+// Quem muda a exibição (aqui ou em outro lugar) dispara o redesenho; o indicador SCI segue o painel.
 aoMudar((chave) => {
-  if (chave === "exibicao") desenhar();
+  if (chave === "exibicao" || chave === "modoPainel") desenhar();
 });
 
 botaoExibicao.addEventListener("click", () => {
@@ -118,6 +123,15 @@ for (const botao of [botaoMenosCasas, botaoMaisCasas]) {
     desenhar();
     botao.blur();
   });
+}
+
+/**
+ * Uma tecla do painel SCI ("sin(", "π", "²"...) entra na conta da direita como se fosse
+ * uma tecla do teclado. Mesmas travas dos botões (só com a concha aberta e parada).
+ */
+export function apertarTecla(tecla) {
+  if (modoAtual() !== "aberta" || ocupado()) return;
+  apertar(tecla);
 }
 
 /** Clicar numa conta do histórico manda o resultado dela para a calculadora. */
@@ -155,6 +169,7 @@ for (const botao of teclas) {
 const TRADUCAO = {
   "*": "×", x: "×", X: "×",
   "/": "÷",
+  p: "π", P: "π",
   "-": "−",
   ",": ".",
   Enter: "=",
@@ -163,7 +178,7 @@ const TRADUCAO = {
   Delete: "C",
 };
 
-const TECLAS_VALIDAS = new Set(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "−", "×", "÷", ".", "(", ")", "=", "C", "⌫"]);
+const TECLAS_VALIDAS = new Set(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "−", "×", "÷", ".", "(", ")", "=", "C", "⌫", "^", "!", "π"]);
 
 function piscar(botao) {
   if (!botao) return;

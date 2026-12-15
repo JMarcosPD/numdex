@@ -8,7 +8,7 @@ import { aoMudar, config, definir } from "./config.js";
 import * as historico from "./historico.js";
 import * as janela from "./janela.js";
 import { forcarMovimento, movimentoForcado } from "./movimento.js";
-import { usarDoHistorico } from "./ui.js";
+import { apertarTecla, usarDoHistorico } from "./ui.js";
 
 const lcd = document.querySelector(".lcd-painel");
 const botoesModo = [...document.querySelectorAll(".bandeja .tecla-modo")];
@@ -195,9 +195,76 @@ function desenharConfig() {
   return [titulo, corpo];
 }
 
-// ---------------------------------------------------------------- modos do passo 7
+// ---------------------------------------------------------------- modo SCI
 
-const NOMES_PROVISORIOS = { SCI: "CIENTÍFICA", TUTO: "TUTORIAL", ANIM: "ANIMAÇÃO" };
+// INV troca algumas teclas pela operação inversa (como o SHIFT das calculadoras) e desliga
+// sozinho depois de uma tecla. Não fica salvo: ao reabrir o app começa desligado.
+let inversa = false;
+
+/**
+ * Teclas da grade (4 por linha). Cada uma tem o rótulo e a tecla que manda para a calculadora
+ * (`tecla`), ou uma ação própria do painel (`acao`). `inv` = a versão com INV ligado.
+ */
+const TECLAS_SCI = [
+  { acao: "angulo" }, { acao: "inv" }, { rotulo: "π", tecla: "π" }, { rotulo: "e", tecla: "e" },
+  { rotulo: "sin", tecla: "sin(", inv: { rotulo: "sin⁻¹", tecla: "sin⁻¹(" } },
+  { rotulo: "cos", tecla: "cos(", inv: { rotulo: "cos⁻¹", tecla: "cos⁻¹(" } },
+  { rotulo: "tan", tecla: "tan(", inv: { rotulo: "tan⁻¹", tecla: "tan⁻¹(" } },
+  { rotulo: "√", tecla: "√(" },
+  { rotulo: "log", tecla: "log(", inv: { rotulo: "10ˣ", tecla: "10^(" } },
+  { rotulo: "ln", tecla: "ln(", inv: { rotulo: "eˣ", tecla: "e^(" } },
+  { rotulo: "xʸ", tecla: "^" },
+  { rotulo: "x²", tecla: "²" },
+  { rotulo: "n!", tecla: "!" },
+  { rotulo: "1/x", tecla: "⁻¹" },
+  { rotulo: "(", tecla: "(" },
+  { rotulo: ")", tecla: ")" },
+];
+
+function desenharSci() {
+  const titulo = criar("div", "painel-titulo");
+  titulo.append(criar("span", "", "CIENTÍFICA"), criar("span", "", config().angulo));
+
+  const grade = criar("div", "sci-grade");
+  for (const t of TECLAS_SCI) {
+    let botao;
+    if (t.acao === "angulo") {
+      // DEG/RAD: o rótulo mostra o modo atual; clicar troca (fica salvo em config.angulo)
+      botao = criar("button", "sci-tecla sci-acao", config().angulo);
+      botao.setAttribute("aria-label", config().angulo === "DEG" ? "Ângulos em graus; mudar para radianos" : "Ângulos em radianos; mudar para graus");
+      botao.addEventListener("click", () => {
+        definir("angulo", config().angulo === "DEG" ? "RAD" : "DEG");
+        desenhar();
+      });
+    } else if (t.acao === "inv") {
+      botao = criar("button", "sci-tecla sci-acao" + (inversa ? " ligada" : ""), "INV");
+      botao.setAttribute("aria-pressed", String(inversa));
+      botao.addEventListener("click", () => {
+        inversa = !inversa;
+        desenhar();
+      });
+    } else {
+      const atual = inversa && t.inv ? t.inv : t;
+      botao = criar("button", "sci-tecla", atual.rotulo);
+      botao.addEventListener("click", () => {
+        apertarTecla(atual.tecla);
+        if (inversa && t.inv) {   // INV vale para uma tecla só
+          inversa = false;
+          desenhar();
+        }
+      });
+    }
+    grade.append(botao);
+  }
+
+  const corpo = criar("div", "painel-corpo");
+  corpo.append(grade);
+  return [titulo, corpo];
+}
+
+// ---------------------------------------------------------------- modos ainda não feitos
+
+const NOMES_PROVISORIOS = { TUTO: "TUTORIAL", ANIM: "ANIMAÇÃO" };
 
 function desenharEmBreve() {
   const titulo = criar("div", "painel-titulo");
@@ -211,7 +278,10 @@ function desenharEmBreve() {
 
 function desenhar() {
   const [titulo, corpo] =
-    modo === "HIST" ? desenharHistorico() : modo === "CONFIG" ? desenharConfig() : desenharEmBreve();
+    modo === "HIST" ? desenharHistorico()
+    : modo === "CONFIG" ? desenharConfig()
+    : modo === "SCI" ? desenharSci()
+    : desenharEmBreve();
   lcd.replaceChildren(titulo, corpo);
   botoesModo.forEach((b) => b.classList.toggle("ativa", rotuloDoBotao(b) === modo));
 }

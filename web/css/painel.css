@@ -137,6 +137,37 @@
 .painel-lista .valor { margin-left: 8px; white-space: nowrap; }
 .painel-lista .conta { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
+/* Modo SCI: grade de teclas DENTRO do LCD, desenhadas como "segmentos" (contorno fino).
+   Apertada ou ligada (INV), a tecla acende com as cores invertidas, como o cursor do HIST. */
+.sci-grade {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.sci-tecla {
+  height: 32px;
+  border-radius: 3px;
+  font-size: 20px;
+  line-height: 30px;
+  color: var(--lcd-texto);
+  box-shadow: inset 0 0 0 1px var(--lcd-texto-fraco);
+}
+
+.sci-tecla:active,
+.sci-tecla.ligada {
+  background: var(--lcd-texto);
+  color: var(--lcd-fundo-1);
+  text-shadow: none;
+}
+
+.sci-tecla:active { transform: translateY(1px); }
+.sci-tecla:focus-visible { outline: 1px dashed var(--lcd-texto); outline-offset: 1px; }
+
+/* DEG/RAD e INV mudam o painel (não entram na conta): contorno mais grosso para diferenciar */
+.sci-acao { box-shadow: inset 0 0 0 2px var(--lcd-texto-fraco); }
+
 .painel-vazio {
   margin: auto;
   font-size: 22px;
