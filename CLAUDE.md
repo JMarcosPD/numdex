@@ -27,6 +27,7 @@ Calculadora de desktop para Windows com visual de enciclopédia portátil retrô
 ## Decisões já tomadas
 - **Nunca usar `eval()`** para calcular. Toda expressão passa pelo math.js.
 - **Frações exatas**: `1/3 + 1/6` deve resultar em `1/2`. Exibir frações simples com caracteres (½, ¾) quando possível.
+  - **v2 (decidido em 2026-12-14):** o resultado pode ser mostrado em **fração ou decimal**, escolhido por um botão **F⇔D** dentro do LCD da calculadora. A última escolha fica salva (padrão na 1ª vez: decimal). O decimal usa **vírgula** e separador de milhar (`1.234,5`). Internamente o cálculo continua exato (fração), e `continuar` guarda a forma exata.
 - **Estados controlados por atributo**: o JS só troca `data-modo` no elemento raiz; o CSS faz as animações.
   - Estados: `aberta` ⇄ `fechada` ⇄ `minimizada`.
 - **Marca própria**: o visual é inspirado na Pokédex (cores, formato, abertura), mas **sem** nome, logo, Pokébola ou qualquer marca registrada da Nintendo/Pokémon. O repositório é público.
@@ -201,6 +202,36 @@ CalcDex/
 
 Passos 1–6 = MVP de portfólio.
 
+## Roadmap v2 (planejado em 2026-12-14)
+Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica** e **uso fácil no dia a dia**. Fazer na ordem abaixo; a Fase 5 pode correr em paralelo.
+
+**Fase 1: fração ⇄ decimal com vírgula** (prioridade)
+- `avaliar()` em `calculo.js` devolve as duas formas (`decimal`, `fracaoTexto`, `temFracao`, `continuar`). O decimal tem até 10 dígitos significativos, vírgula e milhar (`0,3333333333`, `123.456,7`).
+- `exibicao: 'decimal' | 'fracao'` em `config.js`. O indicador `FRAC` do `.lcd-status` vira o `<button>` **F⇔D** (atalho de teclado: `F`), que só fica ativo quando há fração.
+- A expressão no LCD também mostra vírgula (internamente continua `.`). O histórico guarda as duas formas; itens antigos são recalculados na leitura.
+- Novos casos em `casos-teste.js`: vírgula, milhar, dízimas, negativos e alternância.
+
+**Fase 2: leveza (medir → otimizar → decidir sobre o Tauri)**
+1. Medir a linha de base: RAM (Python + processos WebView2), CPU parada (aberta/fechada/minimizada), tamanho do `.exe` e tempo de abertura.
+2. Motor de cálculo próprio (`web/js/motor.js`: tokenizador + parser descendente recursivo, classe `Fracao` com `BigInt`, sem `eval`) no lugar do math.js (630 KB, ~83% da pasta `web/`). Mantém a API de `avaliar()`, e `casos-teste.js` é a regressão. **Mudança grande: confirmar com o usuário antes de começar.**
+3. CPU parada: parar o `requestAnimationFrame` de `flutuantes.js` e as animações CSS infinitas quando não estão visíveis (`visibilitychange`, aberta, minimizada).
+4. PyInstaller: `--exclude-module`, `--onedir` e UPX; medir o ganho de cada um.
+5. **Relatório Tauri × pywebview** com os números (tamanho, RAM, abertura, esforço de portar transparência DWM, palco, atalho global, ícones, `localStorage`, e a curva de Rust). **O usuário decide depois**, com os dados na mão.
+
+**Fase 3: modo SCI no painel esquerdo**
+- `desenharSci()` em `painel.js`: `√ xʸ x² π e sin cos tan log ln n! ( ) 1/x` + `DEG/RAD`. Essas teclas inserem na expressão da direita (função exportada de `ui.js`, como `usarDoHistorico`).
+- Funções científicas trabalham com `number` (resultado irracional = só decimal, e F⇔D fica desativado). O indicador `SCI` acende.
+- Casos de teste: trigonometria em DEG/RAD, fatorial, potência, domínio inválido → ERRO.
+
+**Fase 4: uso no dia a dia**
+- `%` comercial (`200+10%` = 220; `50×10%` = 5).
+- Ctrl+C (copia o resultado como exibido) e Ctrl+V (cola um número validado). Hoje `ui.js` ignora teclas com Ctrl: abrir exceção só para C e V.
+- Atalho global **abre pronto para digitar** (restaura + abre a capa + `janela.focar()`), com a opção **ANIMAÇÃO RÁPIDA** no CFG.
+- Separador de milhar (sai da Fase 1).
+- Memória `M+ M− MR MC` no `localStorage`, com o indicador `M` no LCD. As teclas ficam numa fileira do modo SCI (o teclado da direita não tem espaço livre).
+
+**Fase 5: fechar o passo 8**: Pages, GIF, `LICENSE` (sugestão MIT) e teste com escala de 125%.
+
 ## Como rodar
 - Interface (desenvolvimento): abrir `web/index.html` com a extensão **Live Server** do VS Code.
 - Testes do cálculo: abrir `web/testes.html` no Live Server (esperado: 38/38).
@@ -227,12 +258,19 @@ Passos 1–6 = MVP de portfólio.
 - [x] 5. Telinha viva (flutuantes.js + telas.css; clique rápido, segurar, explodir e números novos testados no Chromium)
 - [x] 6. Minimizar/aba/restaurar + painel (HIST, CFG) + atalho (testado no app real: palco, aba, hover, arrasto, autoMin e atalho global; `Ctrl+Alt+Espaço` estava ocupado no PC de desenvolvimento)
 - [ ] 7. Painel: SCI, TUTO, ANIM
-- [~] 8. Build, Pages, GIF e README (feitos: build testado, README com capturas, workflow do Pages; faltam: criar o repositório/push, ativar o Pages, GIF, licença)
+- [~] 8. Build, Pages, GIF e README (feitos: build testado, README com capturas, workflow do Pages, repositório criado e enviado; faltam: ativar o Pages, GIF, licença)
+
+### Roadmap v2 (ver seção acima)
+- [ ] Fase 1. Fração ⇄ decimal com vírgula (botão F⇔D no LCD)
+- [ ] Fase 2. Leveza: medir, motor próprio no lugar do math.js, CPU parada, PyInstaller, relatório Tauri
+- [ ] Fase 3. Modo SCI no painel esquerdo (substitui o passo 7/SCI)
+- [ ] Fase 4. Dia a dia: %, Ctrl+C/V, atalho abre pronto, milhar, memória M+ M− MR MC
+- [ ] Fase 5. Fechar o passo 8 (Pages, GIF, LICENSE, escala 125%)
 
 ### Estado atual e pendências (para retomar em outro chat)
 - **MVP (passos 1–6) completo e o `.exe` (PyInstaller) testado**: 31 verificações no app empacotado (calculadora e frações, arrasto da janela com mouse real, minimizar → aba → hover → arrasto da aba → clique para restaurar, atalho global, ícone, `localStorage` entre execuções). Scripts de teste ficam fora do repositório (CDP na porta 9444; usar outro `APPDATA` para não mexer nas configurações reais).
 - **Passo 7 (SCI/TUTO/ANIM) adiado de propósito** (hoje "EM BREVE" em `painel.js`); o usuário quer voltar a ele depois do passo 8. Para o SCI: `sqrt`/`sin`/`cos`/`tan` não aceitam Fraction no math.js (converter para `number`); `calculo.js` já aceita `π` e `√` na entrada.
-- **Próximo: terminar o passo 8** — (repositório já criado e enviado) ativar Settings > Pages > Source = GitHub Actions (o `pages.yml` já existe), gravar o GIF (ScreenToGif) para o topo do README, escolher a licença (ainda não há `LICENSE`; math.js é Apache-2.0, fontes OFL). O README já existe (com capturas em `docs/img/`, geradas por CDP com fundo transparente).
+- **Próximo: Roadmap v2, Fase 1** (fração ⇄ decimal com vírgula). O passo 8 segue pendente em paralelo — (repositório já criado e enviado) ativar Settings > Pages > Source = GitHub Actions (o `pages.yml` já existe), gravar o GIF (ScreenToGif) para o topo do README, escolher a licença (ainda não há `LICENSE`; math.js é Apache-2.0, fontes OFL). O README já existe (com capturas em `docs/img/`, geradas por CDP com fundo transparente).
 - **Histórico limpo (2026-12-14):** os ícones antigos com Pokébola foram removidos do histórico local (`filter-branch`; `icone.ico` agora só nasce no commit dos ícones novos). A branch local `backup-antes-de-limpar` guarda o histórico original (com Pokébola): **nunca dar push nela**; pode ser apagada depois do push. Repositório publicado em https://github.com/JMarcosPD/numdex (só a `main` foi enviada).
 - **Fechar normalmente grava o `localStorage`; matar o processo (`taskkill /F`, Gerenciador) perde as últimas alterações** (o Chromium grava em lotes).
 - Ainda **não testado**: escala do Windows em 125% (o PC de desenvolvimento está em 100%, tela 1366x768).
