@@ -33,8 +33,8 @@
         <div class="moldura moldura-clara" style="left: 22px; top: 112px; width: 256px; height: 118px;">
           <div class="lcd lcd-calc">
             <div class="boot" aria-hidden="true">NUMDEX v1.0</div>
-            <div class="lcd-status"><span class="ind ind-fraco">SCI</span><span class="ind">FRAC</span></div>
-            <div class="lcd-expressao">1/3 + 1/6</div>
+            <div class="lcd-status"><span class="ind ind-fraco">SCI</span><button class="ind botao-exibicao" title="Decimal ou fração (tecla F)">DEC</button></div>
+            <div class="lcd-expressao">1 ÷ 3 + 1 ÷ 6</div>
             <div class="lcd-resultado">&frac12;</div>
           </div>
           <i class="moldura-led" aria-hidden="true"></i>
@@ -63,7 +63,7 @@
           <button class="tecla tecla-op">&minus;</button>
 
           <button class="tecla tecla-num tecla-larga">0</button>
-          <button class="tecla tecla-op">.</button>
+          <button class="tecla tecla-op" data-tecla=".">,</button>
           <button class="tecla tecla-op">+</button>
 
           <button class="tecla tecla-igual">=</button>

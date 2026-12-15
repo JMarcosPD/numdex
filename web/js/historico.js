@@ -1,5 +1,8 @@
 // historico.js — histórico das últimas contas e a "última conta" (localStorage).
-// Cada item: { conta: "1 ÷ 3 + 1 ÷ 6", valor: "½", continuar: "1/2" }
+// Cada item (formato de máquina; quem desenha formata):
+//   { expressao: "1÷3+1÷6", valor: "0.5", fracao: "1/2", continuar: "1/2" }
+
+import { avaliar } from "./calculo.js";
 
 const CHAVE_HISTORICO = "numdex.historico";
 const CHAVE_CONTA = "numdex.conta";
@@ -22,11 +25,23 @@ function gravar(chave, valor) {
   }
 }
 
-const itemValido = (i) =>
-  i && typeof i.conta === "string" && typeof i.valor === "string" && typeof i.continuar === "string";
+/**
+ * Aceita o formato atual e o antigo (v1: { conta: "1 ÷ 3", valor: "⅓ já formatado", continuar }).
+ * Item antigo é refeito a partir de `continuar` (a forma exata). Item estragado vira null.
+ */
+function normalizar(i) {
+  if (!i || typeof i.continuar !== "string") return null;
+  if (typeof i.expressao === "string" && typeof i.valor === "string") {
+    return { expressao: i.expressao, valor: i.valor, fracao: typeof i.fracao === "string" ? i.fracao : null, continuar: i.continuar };
+  }
+  if (typeof i.conta !== "string") return null;
+  const r = avaliar(i.continuar);
+  if (r.erro) return null;
+  return { expressao: i.conta.replace(/ /g, ""), valor: r.decimal, fracao: r.fracao, continuar: r.continuar };
+}
 
 let itens = ler(CHAVE_HISTORICO, []);
-itens = Array.isArray(itens) ? itens.filter(itemValido).slice(0, MAXIMO) : [];
+itens = Array.isArray(itens) ? itens.map(normalizar).filter(Boolean).slice(0, MAXIMO) : [];
 
 const ouvintes = [];
 const avisar = () => ouvintes.forEach((f) => f());

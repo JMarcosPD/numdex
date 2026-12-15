@@ -140,7 +140,7 @@ CalcDex/
 │   └── pages.yml           # publica web/ no GitHub Pages
 └── web/
     ├── index.html
-    ├── testes.html         # roda os 38 casos de calculo.js no navegador
+    ├── testes.html         # roda os 62 casos de calculo.js no navegador
     ├── teste-janela.html   # checklist de testes da janela (python app.py --teste)
     ├── vendor/math.min.js  # math.js 14 (local, funciona offline)
     ├── fonts/              # VT323 + Press Start 2P
@@ -183,7 +183,7 @@ Abra `web/index.html` com a extensão **Live Server** do VS Code (ou qualquer se
 
 - Ver cada estado: `index.html?modo=aberta&fundo=1` (ou `?modo=fechada`).
 - Forçar animações mesmo com "Mostrar animações" desligado no Windows: `index.html?movimento=1`.
-- Testes do cálculo: abra `web/testes.html` (esperado: **38/38**).
+- Testes do cálculo: abra `web/testes.html` (esperado: **62/62**).
 
 ### App de desktop (Windows)
 
@@ -215,6 +215,7 @@ O padrão é `Ctrl+Alt+Espaço`. Se outro programa já usar a combinação, o LC
 - [x] Visual estático (capa, painel e calculadora)
 - [x] Abrir/fechar como livro
 - [x] Calculadora com frações exatas e teclado físico
+- [x] Resultado em decimal (com vírgula e milhar) ou fração, escolhido no botão DEC/FRAC do LCD
 - [x] Telinha viva (flutuar, peteleco, vibrar, explodir)
 - [x] Aba lateral, histórico, configurações e atalho global
 - [x] Empacotamento em `.exe`

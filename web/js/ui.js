@@ -3,32 +3,47 @@
 // Fluxo: tecla -> aplicarTecla(estado, tecla) -> novo estado -> desenhar(estado).
 // Esta é a única parte que mexe no LCD da calculadora.
 
-import { aplicarTecla, estadoInicial } from "./calculo.js";
+import { aplicarTecla, avaliar, estadoInicial, exibir, formatarExpressao } from "./calculo.js";
+import { aoMudar, config, definir } from "./config.js";
 import { modoAtual, ocupado } from "./estado.js";
 import * as historico from "./historico.js";
 
 const lcd = document.querySelector(".corpo .lcd-calc");
 const campoExpressao = lcd.querySelector(".lcd-expressao");
 const campoResultado = lcd.querySelector(".lcd-resultado");
-const indicadorFrac = [...lcd.querySelectorAll(".ind")].find((el) => el.textContent === "FRAC");
+const botaoExibicao = lcd.querySelector(".botao-exibicao");
 const teclas = [...document.querySelectorAll(".teclado .tecla")];
 
 const MAX_EXPRESSAO = 20;   // caracteres que cabem no LCD; o começo da conta "rola" para fora
 
-/** A última conta salva só vale se tiver o formato esperado (dado antigo/corrompido é ignorado). */
+/**
+ * A última conta salva só vale se tiver o formato esperado (dado corrompido é ignorado).
+ * Conta salva pela v1 (fracao era true/false e o resultado já vinha formatado, ex. "½"):
+ * refaz o resultado a partir de `continuar`, que guarda a forma exata.
+ */
 function estadoSalvo() {
   const salvo = historico.lerConta();
   const campos = ["expressao", "resultado", "continuar"];
   const ok = salvo && campos.every((c) => typeof salvo[c] === "string") && !salvo.erro;
-  return ok ? { ...estadoInicial(), ...salvo } : estadoInicial();
+  if (!ok) return estadoInicial();
+
+  const estado = { ...estadoInicial(), ...salvo };
+  if (typeof salvo.fracao === "string" || salvo.fracao === null) return estado;
+
+  // formato antigo
+  const r = salvo.concluido && salvo.continuar ? avaliar(salvo.continuar) : null;
+  if (r && !r.erro) return { ...estado, resultado: r.decimal, fracao: r.fracao };
+  return { ...estado, fracao: null, resultado: /^-?[\d.]+$/.test(salvo.resultado) ? salvo.resultado : "0" };
 }
 
 let estado = estadoSalvo();
 
-/** "1÷3+1÷6" -> "1 ÷ 3 + 1 ÷ 6" (espaços só para ficar legível no LCD). */
-function formatarExpressao(expressao, cortar = true) {
-  const bonita = expressao.replace(/([+−×÷])/g, " $1 ").trim();
-  if (!cortar) return bonita;
+/** Texto do resultado como o usuário escolheu ver (decimal ou fração). */
+const textoDoResultado = () => exibir(estado.resultado, estado.fracao, config().exibicao);
+
+/** Expressão do LCD: números com vírgula e, se não couber, o começo "rola" para fora. */
+function expressaoNoLcd(expressao) {
+  const bonita = formatarExpressao(expressao);
   return bonita.length > MAX_EXPRESSAO ? "…" + bonita.slice(-(MAX_EXPRESSAO - 1)) : bonita;
 }
 
@@ -41,11 +56,17 @@ function tamanhoDoResultado(texto) {
 }
 
 function desenhar() {
-  campoExpressao.textContent = formatarExpressao(estado.expressao);
-  campoResultado.textContent = estado.resultado;
-  campoResultado.dataset.tam = tamanhoDoResultado(estado.resultado);
-  // FRAC acende quando o resultado é uma fração; SCI é do modo científico (passo 7).
-  indicadorFrac.classList.toggle("ind-fraco", !estado.fracao);
+  const texto = textoDoResultado();
+  campoExpressao.textContent = expressaoNoLcd(estado.expressao);
+  campoResultado.textContent = texto;
+  campoResultado.dataset.tam = tamanhoDoResultado(texto);
+
+  // Botão DEC/FRAC: o rótulo diz o modo escolhido. Ele fica "apagado" quando o resultado
+  // atual não tem fração (inteiro ou número sendo digitado), porque aí trocar não muda nada.
+  const fracao = config().exibicao === "fracao";
+  botaoExibicao.textContent = fracao ? "FRAC" : "DEC";
+  botaoExibicao.classList.toggle("ind-fraco", !estado.fracao);
+  botaoExibicao.setAttribute("aria-label", fracao ? "Mostrando fração; mudar para decimal" : "Mostrando decimal; mudar para fração");
 }
 
 function apertar(tecla) {
@@ -53,19 +74,35 @@ function apertar(tecla) {
   estado = aplicarTecla(estado, tecla);
   // Um "=" que deu certo entra no histórico.
   if (estado.concluido && !estado.erro && !antes.concluido) {
-    historico.adicionar({ conta: formatarExpressao(estado.expressao, false), valor: estado.resultado, continuar: estado.continuar });
+    historico.adicionar({ expressao: estado.expressao, valor: estado.resultado, fracao: estado.fracao, continuar: estado.continuar });
   }
   historico.salvarConta(estado);
   desenhar();
 }
 
+/** Alterna entre decimal e fração (botão do LCD ou tecla F). A escolha fica salva. */
+function alternarExibicao() {
+  definir("exibicao", config().exibicao === "fracao" ? "decimal" : "fracao");
+}
+
+// Quem muda a exibição (aqui ou em outro lugar) dispara o redesenho.
+aoMudar((chave) => {
+  if (chave === "exibicao") desenhar();
+});
+
+botaoExibicao.addEventListener("click", () => {
+  if (modoAtual() !== "aberta" || ocupado()) return;
+  alternarExibicao();
+  botaoExibicao.blur();   // senão Enter/Espaço "clicariam" no botão de novo
+});
+
 /** Clicar numa conta do histórico manda o resultado dela para a calculadora. */
 export function usarDoHistorico(item) {
   estado = {
     ...estadoInicial(),
-    expressao: item.conta.replace(/ /g, ""),
+    expressao: item.expressao,
     resultado: item.valor,
-    fracao: /[\/½¼¾]/.test(item.valor),
+    fracao: item.fracao,
     concluido: true,          // o próximo operador continua a partir deste resultado
     continuar: item.continuar,
   };
@@ -73,16 +110,18 @@ export function usarDoHistorico(item) {
   desenhar();
 }
 
-/** Texto do último resultado (para a aba minimizada). */
-export const ultimoResultado = () => (estado.erro ? "" : estado.resultado);
+/** Texto do último resultado (para a aba minimizada), como o usuário escolheu ver. */
+export const ultimoResultado = () => (estado.erro ? "" : textoDoResultado());
 
-// A tecla do botão é o próprio texto dele: "7", "÷", "⌫", "=" ...
-const botaoDaTecla = new Map(teclas.map((b) => [b.textContent.trim(), b]));
+// A tecla do botão é o próprio texto dele ("7", "÷", "⌫", "=" ...), ou o data-tecla quando o
+// rótulo é diferente do que a lógica espera (a tecla "," manda "." para calculo.js).
+const teclaDoBotao = (b) => b.dataset.tecla ?? b.textContent.trim();
+const botaoDaTecla = new Map(teclas.map((b) => [teclaDoBotao(b), b]));
 
 for (const botao of teclas) {
   botao.addEventListener("click", () => {
     if (modoAtual() !== "aberta") return;
-    apertar(botao.textContent.trim());
+    apertar(teclaDoBotao(botao));
     botao.blur();   // senão Enter/Espaço "clicariam" no botão de novo
   });
 }
@@ -102,8 +141,7 @@ const TRADUCAO = {
 
 const TECLAS_VALIDAS = new Set(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "−", "×", "÷", ".", "(", ")", "=", "C", "⌫"]);
 
-function piscarBotao(tecla) {
-  const botao = botaoDaTecla.get(tecla);
+function piscar(botao) {
   if (!botao) return;
   botao.classList.add("apertada");
   setTimeout(() => botao.classList.remove("apertada"), 110);
@@ -113,12 +151,18 @@ document.addEventListener("keydown", (e) => {
   if (modoAtual() !== "aberta" || ocupado()) return;
   if (e.ctrlKey || e.altKey || e.metaKey) return;   // deixa Ctrl+R, F5 etc. em paz
 
+  if (e.key === "f" || e.key === "F") {
+    e.preventDefault();
+    if (!e.repeat) alternarExibicao();
+    return;
+  }
+
   const tecla = TRADUCAO[e.key] ?? e.key;
   if (!TECLAS_VALIDAS.has(tecla)) return;
 
   e.preventDefault();   // evita, por exemplo, o Enter "clicar" num botão que ficou com foco
   if (e.repeat && tecla !== "⌫") return;   // segurar uma tecla não repete dígitos
-  piscarBotao(tecla);
+  piscar(botaoDaTecla.get(tecla));
   apertar(tecla);
 });
 

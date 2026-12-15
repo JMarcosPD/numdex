@@ -120,6 +120,18 @@
   box-shadow: inset 0 0 0 1px var(--lcd-texto-fraco);
 }
 
+/* Botão DEC/FRAC: parece um indicador do LCD, mas é clicável (ui.js troca o rótulo).
+   Fica "atrás do vidro" como o resto do LCD: as scanlines e o reflexo
+   (.lcd::before/::after) têm pointer-events: none, então o clique chega nele. */
+.botao-exibicao {
+  min-width: 38px;
+  font-size: 15px;
+  line-height: 16px;
+  text-align: center;
+}
+.botao-exibicao:active { transform: translateY(1px); }
+.botao-exibicao:focus-visible { outline: 1px dashed var(--lcd-texto); outline-offset: 1px; }
+
 .lcd-expressao {
   text-align: right;
   font-size: 22px;

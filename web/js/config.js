@@ -13,7 +13,11 @@ export const padrao = {
   mostrarResultado: true,  // mostra o último resultado na aba
   modoPainel: "HIST",      // 'HIST' | 'SCI' | 'TUTO' | 'ANIM' | 'CONFIG'
   atalho: "Ctrl+Alt+Space",
+  exibicao: "decimal",     // 'decimal' | 'fracao': botão DEC/FRAC do LCD (a última escolha fica salva)
 };
+
+// Chaves que só aceitam alguns valores (o tipo certo não basta: "abc" também é string).
+const VALORES_ACEITOS = { exibicao: ["decimal", "fracao"] };
 
 function carregar() {
   try {
@@ -21,7 +25,9 @@ function carregar() {
     const config = { ...padrao };
     // Só aceita chaves conhecidas e do mesmo tipo do padrão (dado estranho é ignorado).
     for (const chave of Object.keys(padrao)) {
-      if (typeof salvo[chave] === typeof padrao[chave]) config[chave] = salvo[chave];
+      if (typeof salvo[chave] !== typeof padrao[chave]) continue;
+      if (VALORES_ACEITOS[chave] && !VALORES_ACEITOS[chave].includes(salvo[chave])) continue;
+      config[chave] = salvo[chave];
     }
     return config;
   } catch {

@@ -3,7 +3,8 @@
 // Cada modo sabe desenhar um título e um corpo dentro do LCD escuro. O modo escolhido
 // fica salvo (config.modoPainel). Ao trocar: flicker do LCD + o conteúdo desliza.
 
-import { config, definir } from "./config.js";
+import { exibir, formatarExpressao } from "./calculo.js";
+import { aoMudar, config, definir } from "./config.js";
 import * as historico from "./historico.js";
 import * as janela from "./janela.js";
 import { forcarMovimento, movimentoForcado } from "./movimento.js";
@@ -62,7 +63,8 @@ function desenharHistorico() {
   itens.slice(inicio, inicio + LINHAS_VISIVEIS).forEach((item, k) => {
     const indice = inicio + k;
     const linha = criar("li", indice === selecao ? "selecionado" : "");
-    linha.append(criar("span", "conta", item.conta), criar("span", "valor", item.valor));
+    const valor = exibir(item.valor, item.fracao, config().exibicao);   // segue o botão DEC/FRAC
+    linha.append(criar("span", "conta", formatarExpressao(item.expressao)), criar("span", "valor", valor));
     linha.addEventListener("click", () => {
       selecao = indice;
       usarDoHistorico(item);   // manda o resultado para a calculadora
@@ -242,6 +244,11 @@ botaoLimpar.addEventListener("click", () => {
 
 historico.aoMudar(() => {
   if (modo === "HIST") desenhar();
+});
+
+// O botão DEC/FRAC da calculadora também muda como o histórico mostra os resultados.
+aoMudar((chave) => {
+  if (chave === "exibicao" && modo === "HIST") desenhar();
 });
 
 desenhar();
