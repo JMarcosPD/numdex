@@ -166,7 +166,7 @@ CalcDex/
 ├── .github/workflows/pages.yml   # publica web/ no GitHub Pages (precisa ativar Pages = GitHub Actions)
 └── web/
     ├── index.html
-    ├── testes.html        # roda os casos de calculo.js no navegador (153 casos)
+    ├── testes.html        # roda os casos de calculo.js no navegador (252 casos)
     ├── teste-janela.html  # checklist do passo 1 (python app.py --teste)
     ├── vendor/math.min.js # math.js 14 (local, funciona offline)
     ├── fonts/             # VT323 + Press Start 2P (OFL)
@@ -182,6 +182,7 @@ CalcDex/
         ├── config.js      # configurações no localStorage (try/catch + padrão)
         ├── movimento.js   # prefers-reduced-motion -> <html data-reduzir> (+ ?movimento=1)
         ├── janela.js      # ÚNICO que fala com o pywebview; no-op/página no navegador
+        ├── equacao.js     # resolve equações com x (1º e 2º grau, frações algébricas); sem DOM, sem math.js
         ├── calculo.js     # math.js (Fraction) + aplicarTecla; sem DOM
         ├── casos-teste.js # casos usados por testes.html (e rodáveis no Node)
         ├── ui.js          # botões, teclado físico, LCD da calculadora
@@ -249,6 +250,15 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 - Os sobrescritos (`² ¹ ⁻ ʸ ˣ`) entraram no `unicode-range` da fonte `Simbolos` (`base.css`): a VT323 não os tem.
 - Testes: 153 casos (55 novos: valores, DEG × RAD, erros de domínio, exatidão de x²/1/x, teclas, ⌫, continuação) + 23 verificações de interface no Edge headless.
 
+**Fase 3b: equações com x e fração empilhada a/b (feito em 2026-12-15, a pedido do usuário; decisões: até 2º grau, fração empilhada com cursor, teclas na 5ª fileira do SCI)**
+- `equacao.js`: parser próprio (sem eval e sem math.js) que leva a conta a polinômio/polinômio com frações exatas (BigInt), resolve `P(x)=0` (1º grau; Bhaskara com raiz exata se o delta é quadrado perfeito, senão `{aprox}`), e **descarta raízes que zeram denominador** (`restricoes`: `(x²−1)/(x−1)=2` dá SEM SOLUÇÃO). Mensagens curtas no LCD: `SEM SOLUÇÃO`, `SEM RAIZ REAL`, `QUALQUER x`, `SÓ ATÉ GRAU 2`, `FALTA O =`, `FALTA x`, `ERRO`. Função/`2^x` com x = ERRO (sem modo numérico).
+- Fração empilhada = **texto com marcadores** `⟦cima⁄baixo⟧` (sempre completos; sem fração dentro de fração). `avaliar()` a troca por `((cima)÷(baixo))` (`expandirFracoes`), então `a/b` também vale em contas comuns. `ui.js` (`montarExpressao`) desenha numerador/barra/denominador e o cursor; `.lcd-expressao` agora tem 34 px de altura mínima (o LCD da calculadora cresceu 14 px e o teclado desceu 10 px).
+- **Cursor:** `estado.recuo` = quantos caracteres há depois do cursor (0 = no fim; estados salvos sem `recuo` seguem valendo). Todas as regras de `aplicarTecla` olham só o texto `antes` do cursor; `←`/`→` movem (blocos como `sin(` e `⁻¹` valem um passo), `⌫` nos marcadores só move o cursor ou desfaz a fração vazia. Depois de `=`, `←`/`⌫`/`→` reabrem a conta.
+- Teclas: `x` (vira `2×x`), `a/b` (um número antes vira o numerador; cursor no denominador), `==` (o `=` DA equação; a tecla `=` calcula; só 1, fora de fração/parêntese aberto) e `←` `→`. O `=` calcula uma equação quando a conta tem `x` ou `=`. Resultado: `x=1/100` / `x=0,01`; duas raízes opostas `x=±2`; duas quaisquer em duas linhas (`data-tam="duas"`); duas raízes deixam `continuar` vazio (operador depois é ignorado) e desligam os botões de casas. `estado.equacao` e `estado.raizes` também entram no histórico (`textoDoItem`).
+- **Teclado físico mudou:** `x` agora é a variável (a multiplicação é só `*`); `a` = a/b; setas movem o cursor; `=` escreve o sinal da equação se já há x e ainda não há `=` (Enter sempre calcula).
+- SCI: 5ª fileira (x, a/b, =, ←, →) em grade de 20 colunas, teclas com 28 px. **A 5ª fileira que a Fase 4 reservava para a memória (M+ M− MR MC) foi usada aqui:** a memória precisará de outro lugar.
+- Testes: 252 casos no Node (99 novos). **A parte visual (fração empilhada, cursor, 5ª fileira, alturas do LCD) ainda NÃO foi conferida no navegador/.exe**: fazer isso primeiro.
+
 **Fase 4: uso no dia a dia**
 - `%` comercial (`200+10%` = 220; `50×10%` = 5).
 - Ctrl+C (copia o resultado como exibido) e Ctrl+V (cola um número validado). Hoje `ui.js` ignora teclas com Ctrl: abrir exceção só para C e V.
@@ -260,7 +270,7 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 
 ## Como rodar
 - Interface (desenvolvimento): abrir `web/index.html` com a extensão **Live Server** do VS Code.
-- Testes do cálculo: abrir `web/testes.html` no Live Server (esperado: 153/153).
+- Testes do cálculo: abrir `web/testes.html` no Live Server (esperado: 252/252).
 - Abrir num navegador **de verdade** (não no painel do VS Code): a concha aberta tem 660 px e fica cortada em painéis estreitos.
 - Animações: se o Windows estiver com "Mostrar animações" desligado, tudo vira fade. Forçar: `index.html?movimento=1` ou `CFG → ANIMAÇÕES → SEMPRE`.
 - Node.js (opcional) só serve para checar JS (`node --check arquivo.js`) e rodar os casos de teste fora do navegador.
@@ -290,6 +300,7 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 - [x] Fase 1. Fração ⇄ decimal com vírgula (botão DEC/FRAC no LCD + tecla F; tecla `,` na tela; histórico e última conta da v1 migrados na leitura; 98/98 casos no Node + 13 verificações de UI no Edge headless via CDP; botões de casas decimais: ver acima, +22 verificações de UI)
 - [x] Fase 2. Leveza: RAM −25 a −30% (economia de RAM por nível de memória, build enxuto, laço dos símbolos a 30 q/s, LED em degraus; ver "Fase 2: otimização de RAM"). Decidido: manter o math.js (~8 MB, zero de CPU) e não trocar a casca Python por C# agora (−40 MB estimados; números registrados)
 - [x] Fase 3. Modo SCI no painel esquerdo (153/153 casos no Node + 23 verificações de interface no Edge headless; ver "Fase 3")
+- [~] Fase 3b. Equações com x + fração empilhada a/b (lógica testada 252/252; falta conferir o visual no navegador/.exe)
 - [ ] Fase 4. Dia a dia: %, Ctrl+C/V, atalho abre pronto, milhar, memória M+ M− MR MC
 - [ ] Fase 5. Fechar o passo 8 (Pages, GIF, LICENSE, escala 125%)
 

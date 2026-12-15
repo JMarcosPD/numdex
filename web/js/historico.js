@@ -1,6 +1,7 @@
 // historico.js — histórico das últimas contas e a "última conta" (localStorage).
 // Cada item (formato de máquina; quem desenha formata):
 //   { expressao: "1÷3+1÷6", valor: "0.5", fracao: "1/2", continuar: "1/2" }
+// Equação: o mesmo, mais { equacao: true, raizes: [{ decimal, fracao, continuar }, ...] } (1 ou 2 raízes).
 
 import { avaliar } from "./calculo.js";
 
@@ -32,7 +33,14 @@ function gravar(chave, valor) {
 function normalizar(i) {
   if (!i || typeof i.continuar !== "string") return null;
   if (typeof i.expressao === "string" && typeof i.valor === "string") {
-    return { expressao: i.expressao, valor: i.valor, fracao: typeof i.fracao === "string" ? i.fracao : null, continuar: i.continuar };
+    const item = { expressao: i.expressao, valor: i.valor, fracao: typeof i.fracao === "string" ? i.fracao : null, continuar: i.continuar };
+    // Equação (x): guarda também as raízes; só vale se vierem no formato certo.
+    const raizesBoas = Array.isArray(i.raizes) && i.raizes.length >= 1 && i.raizes.length <= 2
+      && i.raizes.every((r) => r && typeof r.decimal === "string" && typeof r.continuar === "string");
+    if (i.equacao === true && raizesBoas) {
+      Object.assign(item, { equacao: true, raizes: i.raizes.map((r) => ({ decimal: r.decimal, fracao: typeof r.fracao === "string" ? r.fracao : null, continuar: r.continuar })) });
+    }
+    return item;
   }
   if (typeof i.conta !== "string") return null;
   const r = avaliar(i.continuar);

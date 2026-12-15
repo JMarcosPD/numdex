@@ -2,8 +2,8 @@
 // e também dá para rodar no Node. Cada caso: [descrição, função que devolve o valor, esperado].
 
 import {
-  arredondar, avaliar, aplicarTecla, estadoInicial, exibir, formatarExpressao, formatarNumero,
-  limitesDeCasas, mudarCasas, resultadoNaTela,
+  arredondar, avaliar, aplicarTecla, estadoInicial, exibir, exibirEquacao, formatarExpressao, formatarNumero,
+  limitesDeCasas, mudarCasas, resolverEquacao, resultadoNaTela, textoDoItem, textoDoResultado,
 } from "./calculo.js";
 
 /** Aperta várias teclas em sequência ("1 + 2 =" -> ["1","+","2","="]) e devolve o estado final. */
@@ -37,6 +37,17 @@ const botoes = (estado) => {
   const nome = (aceso) => (aceso ? "aceso" : "apagado");
   return `${nome(l.podeMenos)}/${nome(l.podeMais)}`;
 };
+
+/** Resolve a equação e devolve o texto do LCD (ou a mensagem de erro curta), em DEC ou FRAC. */
+const eq = (expressao, exibicao = "decimal") => {
+  const r = resolverEquacao(expressao);
+  return r.erro ? r.motivo : exibirEquacao(r.raizes, exibicao);
+};
+const eqFrac = (expressao) => eq(expressao, "fracao");
+/** O que a fração vê quando se aperta as teclas: texto da conta com o cursor marcado por "|". */
+const comCursor = (estado) => estado.expressao.slice(0, estado.expressao.length - estado.recuo) + "|" + estado.expressao.slice(estado.expressao.length - estado.recuo);
+/** "x²−5x+6=0" nas teclas (o = da equação é "==" e o que calcula é "="). */
+const BHASKARA = ["x", "²", "−", "5", "×", "x", "+", "6", "==", "0", "="];
 
 export const casos = [
   // --- frações exatas (botão em FRAC)
@@ -211,4 +222,117 @@ export const casos = [
   ["expressão no LCD: 1234×sin(30) -> 1.234 × sin(30)", () => formatarExpressao("1234×sin(30)"), "1.234 × sin(30)"],
 
   ["decimal de irracional (1,414213562): máximo = as 9 casas que ele tem", () => limitesDeCasas({ ...estadoInicial(), concluido: true, resultado: "1.414213562", continuar: "1.414213562" }).maximo, 9],
+
+  // --- fração empilhada (a/b) em contas comuns
+  ["a/b: ⟦1⁄2⟧+⟦1⁄3⟧ = 5/6", () => avaliar("⟦1⁄2⟧+⟦1⁄3⟧").fracao, "5/6"],
+  ["a/b: parte com conta: ⟦1+2⁄3⟧ = 1", () => dec("⟦1+2⁄3⟧"), "1"],
+  ["a/b: parêntese esquecido na parte: ⟦(1+2⁄3⟧ = 1", () => dec("⟦(1+2⁄3⟧"), "1"],
+  ["a/b: parte vazia é erro", () => avaliar("⟦1⁄⟧").erro, true],
+  ["a/b: dividir por zero é erro", () => avaliar("⟦1⁄0⟧").erro, true],
+  ["a/b: dentro de SCI: √(⟦1⁄4⟧) = 0,5", () => dec("√(⟦1⁄4⟧)"), "0,5"],
+  ["a/b no LCD de uma linha: 1/(2 × x) = 50", () => formatarExpressao("⟦1⁄2×x⟧=50"), "1/(2 × x) = 50"],
+  ["a/b no histórico: 1/2 + 3", () => formatarExpressao("⟦1⁄2⟧+3"), "1/2 + 3"],
+
+  // --- teclas: a/b, cursor e setas
+  ["teclas: a/b vazio nasce com o cursor no numerador", () => comCursor(digitar(["a/b"])), "⟦|⁄⟧"],
+  ["teclas: o número antes vira numerador (cursor no denominador)", () => comCursor(digitar(["1", "2", "a/b"])), "⟦12⁄|⟧"],
+  ["teclas: a/b depois de 5. tira o ponto do numerador", () => comCursor(digitar(["5", ".", "a/b"])), "⟦5⁄|⟧"],
+  ["teclas: → sai do denominador", () => comCursor(digitar(["1", "a/b", "2", "→"])), "⟦1⁄2⟧|"],
+  ["teclas: → do numerador pula para o denominador", () => comCursor(digitar(["a/b", "1", "→", "2"])), "⟦1⁄2|⟧"],
+  ["teclas: ← volta para dentro da fração", () => comCursor(digitar(["1", "a/b", "2", "→", "←"])), "⟦1⁄2|⟧"],
+  ["teclas: ← ← do denominador vai ao fim do numerador", () => comCursor(digitar(["1", "a/b", "2", "←", "←"])), "⟦1|⁄2⟧"],
+  ["teclas: digitar no numerador depois de voltar", () => digitar(["a/b", "1", "→", "2", "←", "←", "3"]).expressao, "⟦13⁄2⟧"],
+  ["teclas: depois da fração, dígito multiplica: ⟦1⁄2⟧×3", () => digitar(["1", "a/b", "2", "→", "3"]).expressao, "⟦1⁄2⟧×3"],
+  ["teclas: → no fim não faz nada", () => comCursor(digitar(["5", "→"])), "5|"],
+  ["teclas: ← em conta comum move o cursor e dá para inserir no meio", () => digitar(["1", "2", "←", "9"]).expressao, "192"],
+  ["teclas: ← passa pelo bloco sin( inteiro", () => comCursor(digitar(["sin(", "←"])), "|sin("],
+  ["teclas: a/b dentro de fração é ignorado", () => digitar(["a/b", "a/b"]).expressao, "⟦⁄⟧"],
+  ["teclas: ⌫ no denominador apaga o dígito", () => comCursor(digitar(["1", "a/b", "2", "⌫"])), "⟦1⁄|⟧"],
+  ["teclas: ⌫ no denominador vazio desfaz a fração", () => comCursor(digitar(["1", "a/b", "⌫"])), "1|"],
+  ["teclas: ⌫ na fração toda vazia remove tudo", () => comCursor(digitar(["a/b", "⌫"])), "|"],
+  ["teclas: ⌫ logo depois da fração entra nela (não apaga)", () => comCursor(digitar(["1", "a/b", "2", "→", "⌫"])), "⟦1⁄2|⟧"],
+  ["teclas: ) no denominador ignora o ( do numerador", () => digitar(["a/b", "(", "1", "→", ")"]).expressao, "⟦(1⁄⟧"],
+  ["teclas: ⟦1⁄3⟧ + ⟦1⁄6⟧ = ½", () => tela(digitar(["1", "a/b", "3", "→", "+", "1", "a/b", "6", "→", "="]), "fracao"), "½"],
+  ["teclas: operador no começo do denominador é ignorado", () => digitar(["1", "a/b", "+"]).expressao, "⟦1⁄⟧"],
+  ["teclas: estado salvo sem recuo (versão antiga) continua funcionando", () => { const { recuo, ...antigo } = digitar(["1", "2"]); return aplicarTecla(antigo, "3").expressao; }, "123"],
+  ["teclas: ← depois de = reabre a conta", () => comCursor(digitar(["1", "+", "2", "=", "←"])), "1+|2"],
+  ["teclas: → depois de = reabre a conta sem mexer", () => digitar(["1", "+", "2", "=", "→"]).concluido, false],
+
+  // --- teclas: x e o sinal de igual da equação
+  ["teclas: 2 x -> 2×x", () => digitar(["2", "x"]).expressao, "2×x"],
+  ["teclas: x 2 -> x×2", () => digitar(["x", "2"]).expressao, "x×2"],
+  ["teclas: x x -> x×x", () => digitar(["x", "x"]).expressao, "x×x"],
+  ["teclas: x depois de ⟧ multiplica", () => digitar(["1", "a/b", "2", "→", "x"]).expressao, "⟦1⁄2⟧×x"],
+  ["teclas: x = fica x=", () => digitar(["x", "=="]).expressao, "x="],
+  ["teclas: = da equação no começo é ignorado", () => digitar(["=="]).expressao, ""],
+  ["teclas: só um = por equação", () => digitar(["x", "==", "=="]).expressao, "x="],
+  ["teclas: = depois de operador é ignorado", () => digitar(["x", "+", "=="]).expressao, "x+"],
+  ["teclas: = dentro de fração é ignorado", () => digitar(["a/b", "x", "=="]).expressao, "⟦x⁄⟧"],
+  ["teclas: = com parêntese aberto é ignorado", () => digitar(["(", "x", "=="]).expressao, "(x"],
+  ["teclas: depois do = só o menos abre número negativo", () => digitar(["x", "==", "+", "−", "3"]).expressao, "x=−3"],
+  ["teclas: ao vivo mostra o número digitado depois do =", () => digitar(["x", "==", "5", "0"]).resultado, "50"],
+
+  // --- equações: valores (1º grau e frações algébricas)
+  ["EQ: 1÷(2×x) = 50 -> x = 1/100", () => eqFrac("1÷(2×x)=50"), "x=1/100"],
+  ["EQ: 1÷(2×x) = 50 em decimal -> x = 0,01", () => eq("1÷(2×x)=50"), "x=0,01"],
+  ["EQ: com a fração empilhada ⟦1⁄2×x⟧ = 50 -> 1/100", () => eqFrac("⟦1⁄2×x⟧=50"), "x=1/100"],
+  ["EQ: 3x + 2 = 11 -> x = 3", () => eq("3×x+2=11"), "x=3"],
+  ["EQ: 2x = 1 -> x = ½", () => eqFrac("2×x=1"), "x=½"],
+  ["EQ: 0,5x = 1,5 -> x = 3", () => eq("0.5×x=1.5"), "x=3"],
+  ["EQ: −x = 3 -> x = −3", () => eq("−x=3"), "x=-3"],
+  ["EQ: x também do lado direito: 5 = 2x + 1 -> x = 2", () => eq("5=2×x+1"), "x=2"],
+  ["EQ: (x+1)÷(x−2) = 3 -> x = 7/2", () => eqFrac("(x+1)÷(x−2)=3"), "x=7/2"],
+  ["EQ: (x+1)÷(x−2) = 3 em decimal -> 3,5", () => eq("(x+1)÷(x−2)=3"), "x=3,5"],
+  ["EQ: 1/x + 1/x + 1/x = 3 -> x = 1", () => eq("1÷x+1÷x+1÷x=3"), "x=1"],
+  ["EQ: x⁻¹ = 4 -> x = ¼", () => eqFrac("x⁻¹=4"), "x=¼"],
+  ["EQ: x^2 = 9 -> ±3", () => eq("x^2=9"), "x=±3"],
+
+  // --- equações: 2º grau
+  ["EQ2: x²−5x+6 = 0 -> x1 = 2 e x2 = 3", () => eq("x²−5×x+6=0"), "x1=2\nx2=3"],
+  ["EQ2: x² = 2 -> ±1,414213562", () => eq("x²=2"), "x=±1,414213562"],
+  ["EQ2: irracional não tem fração (FRAC mostra decimal)", () => eqFrac("x²=2"), "x=±1,414213562"],
+  ["EQ2: x²−x−1 = 0 (número de ouro)", () => eq("x²−x−1=0"), "x1=-0,6180339887\nx2=1,618033989"],
+  ["EQ2: 2x²−x−1 = 0 em fração -> -½ e 1", () => eqFrac("2×x²−x−1=0"), "x1=-½\nx2=1"],
+  ["EQ2: x² = x -> 0 e 1", () => eq("x²=x"), "x1=0\nx2=1"],
+  ["EQ2: delta zero tem uma raiz só: x²−2x+1 = 0 -> 1", () => eq("x²−2×x+1=0"), "x=1"],
+  ["EQ2: sem raiz real: x²+1 = 0", () => eq("x²+1=0"), "SEM RAIZ REAL"],
+  ["EQ2: raiz que zera o denominador é descartada: (x²−1)÷(x−1) = 2", () => eq("(x²−1)÷(x−1)=2"), "SEM SOLUÇÃO"],
+  ["EQ2: 1/x + 1/(x+1) = 1 -> duas raízes irracionais", () => eq("1÷x+1÷(x+1)=1"), "x1=-0,6180339887\nx2=1,618033989"],
+  ["EQ2: potência com ^ e parênteses: (x−1)^2 = 4 -> -1 e 3", () => eq("(x−1)^2=4"), "x1=-1\nx2=3"],
+
+  // --- equações: sem resposta única e erros
+  ["EQ: x+1 = x+2 não tem solução", () => eq("x+1=x+2"), "SEM SOLUÇÃO"],
+  ["EQ: 1÷x = 0 não tem solução", () => eq("1÷x=0"), "SEM SOLUÇÃO"],
+  ["EQ: 2x = x+x vale para qualquer x", () => eq("2×x=x+x"), "QUALQUER x"],
+  ["EQ: (x−1)÷(x−1) = 1 vale para qualquer x", () => eq("(x−1)÷(x−1)=1"), "QUALQUER x"],
+  ["EQ: x³ = 8 passa do 2º grau", () => eq("x^3=8"), "SÓ ATÉ GRAU 2"],
+  ["EQ: x÷0 = 1 é erro", () => eq("x÷0=1"), "ERRO"],
+  ["EQ: x ÷ (x−x) = 1 é erro (divide por zero)", () => eq("x÷(x−x)=1"), "ERRO"],
+  ["EQ: sem = pede o =", () => eq("2×x+1"), "FALTA O ="],
+  ["EQ: sem x pede o x", () => eq("2=2"), "FALTA x"],
+  ["EQ: dois = é erro", () => eq("x=5=5"), "ERRO"],
+  ["EQ: conta incompleta é erro", () => eq("x+=5"), "ERRO"],
+  ["EQ: expoente com x não é aceito", () => eq("2^x=8"), "ERRO"],
+  ["EQ: função com x não é aceita (só até 2º grau)", () => eq("sin(x)=0"), "ERRO"],
+  ["EQ: parte vazia da fração é erro", () => eq("⟦1⁄⟧=x"), "ERRO"],
+
+  // --- equações: pelas teclas (estado, LCD, histórico)
+  ["EQ teclas: 1 a/b 2×x → = 50 = -> 1/100", () => { const e = digitar(["1", "a/b", "2", "×", "x", "→", "==", "5", "0", "="]); return textoDoResultado(e, "fracao"); }, "x=1/100"],
+  ["EQ teclas: mesma conta em decimal -> 0,01", () => textoDoResultado(digitar(["1", "a/b", "2", "×", "x", "→", "==", "5", "0", "="]), "decimal"), "x=0,01"],
+  ["EQ teclas: guarda a conta e a raiz (equacao, fracao, continuar)", () => { const e = digitar(["2", "x", "==", "1", "="]); return [e.equacao, e.fracao, e.continuar, e.raizes.length].join("|"); }, "true|1/2|1/2|1"],
+  ["EQ teclas: duas raízes (x²−5x+6 = 0)", () => textoDoResultado(digitar(BHASKARA), "decimal"), "x1=2\nx2=3"],
+  ["EQ teclas: duas raízes não têm continuar", () => digitar(BHASKARA).continuar, ""],
+  ["EQ teclas: depois de duas raízes, × é ignorado (não há valor para continuar)", () => { const e = digitar([...BHASKARA, "×"]); return e.concluido + "|" + e.expressao; }, "true|x²−5×x+6=0"],
+  ["EQ teclas: depois de duas raízes, ² é ignorado (nada de parênteses vazios)", () => digitar([...BHASKARA, "²"]).expressao, "x²−5×x+6=0"],
+  ["EQ teclas: depois de duas raízes, um dígito recomeça", () => digitar([...BHASKARA, "7"]).expressao, "7"],
+  ["EQ teclas: depois de uma raiz, × continua a conta: x=3 × 2 = 6", () => digitar(["x", "==", "3", "=", "×", "2", "="]).resultado, "6"],
+  ["EQ teclas: ERRO de equação mostra a mensagem", () => digitar(["x", "="]).resultado, "FALTA O ="],
+  ["EQ teclas: SEM SOLUÇÃO é erro (a próxima tecla recomeça)", () => { const e = digitar(["x", "+", "1", "==", "x", "+", "2", "="]); return e.erro + "|" + e.resultado; }, "true|SEM SOLUÇÃO"],
+  ["EQ teclas: ⌫ depois de resolver volta a editar a mesma equação", () => { const e = digitar(["2", "x", "==", "1", "=", "⌫"]); return e.expressao + "|" + e.equacao + "|" + e.concluido; }, "2×x=1|false|false"],
+  ["EQ teclas: botões de casas ficam apagados com duas raízes", () => botoes(digitar(BHASKARA)), "apagado/apagado"],
+  ["EQ teclas: 3x = 1 -> x = 0,3333333333 e os botões de casas acendem", () => { const e = digitar(["3", "x", "==", "1", "="]); return textoDoResultado(e, "decimal") + "|" + botoes(e); }, "x=0,3333333333|aceso/aceso"],
+  ["EQ teclas: casas valem para x: 3x=1 com 2 casas -> x=0,33", () => textoDoResultado(comCasas(["3", "x", "==", "1", "="], ...menos(8)), "decimal"), "x=0,33"],
+  ["EQ histórico: duas raízes em uma linha", () => textoDoItem({ equacao: true, raizes: digitar(BHASKARA).raizes, valor: "2", fracao: null, continuar: "" }, "decimal"), "x=2 ou 3"],
+  ["EQ histórico: conta comum segue como antes", () => textoDoItem({ valor: "0.5", fracao: "1/2", continuar: "1/2" }, "fracao"), "½"],
+  ["EQ histórico: formatarExpressao da equação com fração", () => formatarExpressao("⟦1⁄2×x⟧=50"), "1/(2 × x) = 50"],
 ];

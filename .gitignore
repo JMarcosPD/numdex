@@ -13,3 +13,6 @@ dist/
 .vscode/
 Thumbs.db
 desktop.ini
+
+# Atalho local para abrir o app (caminhos deste PC)
+*.lnk

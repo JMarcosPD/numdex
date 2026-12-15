@@ -3,7 +3,7 @@
 // Cada modo sabe desenhar um título e um corpo dentro do LCD escuro. O modo escolhido
 // fica salvo (config.modoPainel). Ao trocar: flicker do LCD + o conteúdo desliza.
 
-import { exibir, formatarExpressao } from "./calculo.js";
+import { formatarExpressao, SINAL_IGUAL, TECLA_FRACAO, TECLA_X, textoDoItem } from "./calculo.js";
 import { aoMudar, config, definir } from "./config.js";
 import * as historico from "./historico.js";
 import * as janela from "./janela.js";
@@ -63,7 +63,7 @@ function desenharHistorico() {
   itens.slice(inicio, inicio + LINHAS_VISIVEIS).forEach((item, k) => {
     const indice = inicio + k;
     const linha = criar("li", indice === selecao ? "selecionado" : "");
-    const valor = exibir(item.valor, item.fracao, config().exibicao);   // segue o botão DEC/FRAC
+    const valor = textoDoItem(item, config().exibicao);   // segue o botão DEC/FRAC (e mostra "x=…" nas equações)
     linha.append(criar("span", "conta", formatarExpressao(item.expressao)), criar("span", "valor", valor));
     linha.addEventListener("click", () => {
       selecao = indice;
@@ -202,8 +202,9 @@ function desenharConfig() {
 let inversa = false;
 
 /**
- * Teclas da grade (4 por linha). Cada uma tem o rótulo e a tecla que manda para a calculadora
- * (`tecla`), ou uma ação própria do painel (`acao`). `inv` = a versão com INV ligado.
+ * Teclas da grade (4 por linha; a última fileira tem 5, as `estreita`). Cada uma tem o rótulo e
+ * a tecla que manda para a calculadora (`tecla`), ou uma ação própria do painel (`acao`).
+ * `inv` = a versão com INV ligado.
  */
 const TECLAS_SCI = [
   { acao: "angulo" }, { acao: "inv" }, { rotulo: "π", tecla: "π" }, { rotulo: "e", tecla: "e" },
@@ -219,6 +220,12 @@ const TECLAS_SCI = [
   { rotulo: "1/x", tecla: "⁻¹" },
   { rotulo: "(", tecla: "(" },
   { rotulo: ")", tecla: ")" },
+  // Equações e frações empilhadas: x, a/b, o = da equação e as setas que movem o cursor
+  { rotulo: "x", tecla: TECLA_X, estreita: true },
+  { rotulo: "a/b", tecla: TECLA_FRACAO, estreita: true },
+  { rotulo: "=", tecla: SINAL_IGUAL, estreita: true },
+  { rotulo: "←", tecla: "←", estreita: true },
+  { rotulo: "→", tecla: "→", estreita: true },
 ];
 
 function desenharSci() {
@@ -245,7 +252,8 @@ function desenharSci() {
       });
     } else {
       const atual = inversa && t.inv ? t.inv : t;
-      botao = criar("button", "sci-tecla", atual.rotulo);
+      botao = criar("button", "sci-tecla" + (t.estreita ? " estreita" : ""), atual.rotulo);
+      if (t.rotulo === "=") botao.setAttribute("aria-label", "Sinal de igual da equação");
       botao.addEventListener("click", () => {
         apertarTecla(atual.tecla);
         if (inversa && t.inv) {   // INV vale para uma tecla só

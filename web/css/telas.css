@@ -184,16 +184,54 @@
 
 /* ---------- Resultado longo: fonte menor para caber no LCD (ui.js troca data-tam) ---------- */
 
+/* A linha da conta é um flex alinhado à direita: o texto comum cabe nela como antes, e uma
+   fração empilhada (.frac) ocupa 2 linhas, por isso a altura mínima de 34px (era 20px).
+   Se a conta não couber, o começo é cortado (flex-end deixa o excesso para a esquerda). */
 .lcd-expressao {
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: pre;
   overflow: hidden;
-  min-height: 20px;
+  min-height: 34px;
 }
+
+/* Fração empilhada (ui.js troca ⟦cima⁄baixo⟧ por estes spans): numerador, barra, denominador */
+.frac {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 3px;
+  font-size: 17px;
+  line-height: 14px;
+}
+.frac .num { padding: 0 3px 1px; border-bottom: 2px solid var(--lcd-texto-fraco); }
+.frac .den { padding: 1px 3px 0; }
+
+/* Parte vazia: caixinha tracejada, para ver onde vai o número */
+.frac .vazio { min-width: 12px; min-height: 12px; outline: 1px dashed var(--lcd-texto-fraco); outline-offset: -1px; }
+
+/* Cursor de edição: só aparece com fração ou depois de uma seta. Pisca devagar (1 quadro a
+   cada 0,55 s) porque cada quadro apresentado custa CPU na janela transparente. */
+.cursor {
+  display: inline-block;
+  flex: none;
+  width: 2px;
+  height: 18px;
+  background: var(--lcd-texto);
+  animation: cursor-pisca 1.1s steps(1) infinite;
+}
+.frac .cursor { height: 12px; }
+@keyframes cursor-pisca { 50% { opacity: 0; } }
+html[data-reduzir] .cursor { animation: none; }
 
 .lcd-resultado { white-space: nowrap; }
 .lcd-resultado[data-tam="medio"]   { font-size: 36px; line-height: 36px; }
 .lcd-resultado[data-tam="pequeno"] { font-size: 26px; line-height: 36px; }
 .lcd-resultado[data-tam="minimo"]  { font-size: 19px; line-height: 36px; }
+/* Equação com duas raízes: "x1=…" em cima e "x2=…" embaixo (o texto tem \n) */
+.lcd-resultado[data-tam="duas"]    { font-size: 19px; line-height: 18px; white-space: pre; }
 
 /* =====================================================================
    TELINHA VIVA da capa (passo 5)

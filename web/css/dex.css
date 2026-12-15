@@ -343,12 +343,12 @@
 .teclado {
   position: absolute;
   left: 22px;
-  top: 252px;
+  top: 262px;   /* era 252: o LCD cresceu 14px para caber a fração empilhada */
   width: 256px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-auto-rows: 30px;
-  gap: 9px 8px;
+  gap: 8px 8px;
 }
 
 /* ---------- Botão redondo (minimizar e amarelo) ---------- */
