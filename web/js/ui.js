@@ -3,7 +3,7 @@
 // Fluxo: tecla -> aplicarTecla(estado, tecla) -> novo estado -> desenhar(estado).
 // Esta é a única parte que mexe no LCD da calculadora.
 
-import { aplicarTecla, avaliar, estadoInicial, exibir, formatarExpressao } from "./calculo.js";
+import { aplicarTecla, avaliar, estadoInicial, exibir, formatarExpressao, limitesDeCasas, mudarCasas, resultadoNaTela } from "./calculo.js";
 import { aoMudar, config, definir } from "./config.js";
 import { modoAtual, ocupado } from "./estado.js";
 import * as historico from "./historico.js";
@@ -12,6 +12,8 @@ const lcd = document.querySelector(".corpo .lcd-calc");
 const campoExpressao = lcd.querySelector(".lcd-expressao");
 const campoResultado = lcd.querySelector(".lcd-resultado");
 const botaoExibicao = lcd.querySelector(".botao-exibicao");
+const botaoMenosCasas = lcd.querySelector(".botao-casas[data-delta='-1']");
+const botaoMaisCasas = lcd.querySelector(".botao-casas[data-delta='1']");
 const teclas = [...document.querySelectorAll(".teclado .tecla")];
 
 const MAX_EXPRESSAO = 20;   // caracteres que cabem no LCD; o começo da conta "rola" para fora
@@ -28,6 +30,8 @@ function estadoSalvo() {
   if (!ok) return estadoInicial();
 
   const estado = { ...estadoInicial(), ...salvo };
+  // casas só vale se for um inteiro de 0 a 15 (dado ausente ou estranho volta ao automático)
+  if (!Number.isInteger(estado.casas) || estado.casas < 0 || estado.casas > 15) estado.casas = null;
   if (typeof salvo.fracao === "string" || salvo.fracao === null) return estado;
 
   // formato antigo
@@ -39,7 +43,7 @@ function estadoSalvo() {
 let estado = estadoSalvo();
 
 /** Texto do resultado como o usuário escolheu ver (decimal ou fração). */
-const textoDoResultado = () => exibir(estado.resultado, estado.fracao, config().exibicao);
+const textoDoResultado = () => exibir(resultadoNaTela(estado), estado.fracao, config().exibicao);
 
 /** Expressão do LCD: números com vírgula e, se não couber, o começo "rola" para fora. */
 function expressaoNoLcd(expressao) {
@@ -67,6 +71,15 @@ function desenhar() {
   botaoExibicao.textContent = fracao ? "FRAC" : "DEC";
   botaoExibicao.classList.toggle("ind-fraco", !estado.fracao);
   botaoExibicao.setAttribute("aria-label", fracao ? "Mostrando fração; mudar para decimal" : "Mostrando decimal; mudar para fração");
+
+  // Botões de casas decimais: só acendem num resultado decimal que tenha o que arredondar.
+  // Em FRAC (mostrando 1/3) ficam apagados: arredondar só faz sentido no decimal.
+  const limites = limitesDeCasas(estado);
+  const usaveis = !(fracao && estado.fracao);
+  botaoMenosCasas.disabled = !(limites.podeMenos && usaveis);
+  botaoMaisCasas.disabled = !(limites.podeMais && usaveis);
+  botaoMenosCasas.classList.toggle("ind-fraco", botaoMenosCasas.disabled);
+  botaoMaisCasas.classList.toggle("ind-fraco", botaoMaisCasas.disabled);
 }
 
 function apertar(tecla) {
@@ -95,6 +108,17 @@ botaoExibicao.addEventListener("click", () => {
   alternarExibicao();
   botaoExibicao.blur();   // senão Enter/Espaço "clicariam" no botão de novo
 });
+
+// Botões −,0 e +,0: uma casa decimal a menos ou a mais (só no que aparece; a conta segue exata).
+for (const botao of [botaoMenosCasas, botaoMaisCasas]) {
+  botao.addEventListener("click", () => {
+    if (modoAtual() !== "aberta" || ocupado()) return;
+    estado = mudarCasas(estado, Number(botao.dataset.delta));
+    historico.salvarConta(estado);
+    desenhar();
+    botao.blur();
+  });
+}
 
 /** Clicar numa conta do histórico manda o resultado dela para a calculadora. */
 export function usarDoHistorico(item) {

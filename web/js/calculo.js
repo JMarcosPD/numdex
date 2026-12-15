@@ -46,10 +46,25 @@ const MAX_CASAS = 15;
 // Assim as contas nunca confundem o ponto do milhar com o ponto decimal.
 
 /**
- * Fração exata -> decimal arredondado, no formato de máquina ("0.3333333333").
+ * O coração do arredondamento: n/d (positivos, BigInt) -> texto decimal com `casas` casas.
  * Usa BigInt (inteiros sem limite de tamanho): com números comuns, 1/3 de um número enorme
  * perderia dígitos. A conta é uma "divisão longa": multiplica por 10^casas e divide.
+ *   aparar = true  -> tira os zeros do fim ("0.50" vira "0.5"): é o modo automático
+ *   aparar = false -> mantém as casas pedidas ("1.00"), como o Excel: botões − e + do LCD
  */
+function arredondarParaTexto(negativo, n, d, casas, aparar) {
+  // Arredonda "meio para cima": (2·n·10^casas + d) ÷ (2·d) é o mesmo que somar 0,5 e truncar.
+  const escala = 10n ** BigInt(casas);
+  const digitos = ((2n * n * escala + d) / (2n * d)).toString().padStart(casas + 1, "0");
+  const parteInteira = casas ? digitos.slice(0, -casas) : digitos;
+  let parteDecimal = casas ? digitos.slice(-casas) : "";
+  if (aparar) parteDecimal = parteDecimal.replace(/0+$/, "");
+  const texto = parteDecimal ? `${parteInteira}.${parteDecimal}` : parteInteira;
+  // Sem "-0": -0,001 com 2 casas é 0,00 (o sinal só fica se sobrou algum algarismo diferente de zero).
+  return negativo && /[1-9]/.test(texto) ? "-" + texto : texto;
+}
+
+/** Fração exata (do math.js) -> decimal automático, no formato de máquina ("0.3333333333"). */
 function fracaoParaDecimal(valor) {
   const negativo = Number(valor.s) < 0;
   const n = BigInt(valor.n);   // math.js 14 já usa BigInt aqui; BigInt() garante nas versões antigas
@@ -66,14 +81,74 @@ function fracaoParaDecimal(valor) {
     for (let resto = n * 10n; resto < d && zeros < MAX_CASAS; resto *= 10n) zeros++;
     casas = Math.min(MAX_CASAS, zeros + ALGARISMOS);
   }
+  return arredondarParaTexto(negativo, n, d, casas, true);
+}
 
-  // Arredonda "meio para cima": (2·n·10^casas + d) ÷ (2·d) é o mesmo que somar 0,5 e truncar.
-  const escala = 10n ** BigInt(casas);
-  const digitos = ((2n * n * escala + d) / (2n * d)).toString().padStart(casas + 1, "0");
-  const parteInteira = casas ? digitos.slice(0, -casas) : digitos;
-  const parteDecimal = casas ? digitos.slice(-casas).replace(/0+$/, "") : "";
-  const texto = parteDecimal ? `${parteInteira}.${parteDecimal}` : parteInteira;
-  return negativo && texto !== "0" ? "-" + texto : texto;
+// ---------------------------------------------------------------- casas decimais (botões −,0 e +,0)
+//
+// O usuário pode pedir menos ou mais casas depois da vírgula (0,3333333333 -> 0,33), como no
+// Excel. É SÓ um jeito de mostrar: `estado.continuar` (o valor exato) nunca muda, então
+// continuar a conta (× 3) segue exata. `estado.casas` é null no automático, ou o nº escolhido.
+
+/** "-1/3", "5" ou "1.414213562" -> { negativo, n, d } em BigInt; null se o formato não é esse (ex.: "1e-7"). */
+function lerExato(texto) {
+  if (!/^-?\d+(\.\d+)?(\/\d+)?$/.test(texto)) return null;
+  const negativo = texto.startsWith("-");
+  const [a, b] = (negativo ? texto.slice(1) : texto).split("/");
+  if (b !== undefined) return { negativo, n: BigInt(a), d: BigInt(b) };
+  const [inteira, decimal = ""] = a.split(".");
+  return { negativo, n: BigInt(inteira + decimal), d: 10n ** BigInt(decimal.length) };
+}
+
+const mdc = (a, b) => (b === 0n ? a : mdc(b, a % b));
+
+/**
+ * Quantas casas o decimal exato precisa, ou null se é uma dízima (1/3 nunca termina).
+ * Só termina se, depois de simplificar, o denominador tem apenas fatores 2 e 5 (1/8 = 0,125).
+ * Precisa de max(vezes que cabe o 2, vezes que cabe o 5) casas.
+ */
+function casasExatas({ n, d }) {
+  d /= mdc(n, d) || 1n;
+  let dois = 0, cinco = 0;
+  while (d % 2n === 0n) { d /= 2n; dois++; }
+  while (d % 5n === 0n) { d /= 5n; cinco++; }
+  return d === 1n ? Math.max(dois, cinco) : null;
+}
+
+/** Valor exato ("1/3") com exatamente `casas` casas, formato de máquina ("0.33"); null se não der para ler. */
+export function arredondar(continuar, casas) {
+  const exato = lerExato(continuar);
+  return exato ? arredondarParaTexto(exato.negativo, exato.n, exato.d, casas, false) : null;
+}
+
+/**
+ * O que os botões podem fazer agora. Só há o que arredondar depois de um "=" bem-sucedido:
+ *   atuais  -> casas que aparecem agora
+ *   maximo  -> até quantas dá para mostrar (decimal exato: as suas casas; dízima: 15)
+ *   podeMenos / podeMais -> acendem ou apagam o botão
+ */
+export function limitesDeCasas(estado) {
+  const nenhum = { atuais: 0, maximo: 0, podeMenos: false, podeMais: false };
+  if (!estado.concluido || estado.erro) return nenhum;
+  const exato = lerExato(estado.continuar);
+  if (!exato) return nenhum;
+  const automaticas = (estado.resultado.split(".")[1] ?? "").length;
+  const atuais = estado.casas ?? automaticas;
+  const maximo = Math.min(MAX_CASAS, casasExatas(exato) ?? MAX_CASAS);
+  return { atuais, maximo, podeMenos: atuais > 0, podeMais: atuais < maximo };
+}
+
+/** Uma casa a menos (delta -1) ou a mais (+1). Se o botão está apagado, não muda nada. */
+export function mudarCasas(estado, delta) {
+  const { atuais, podeMenos, podeMais } = limitesDeCasas(estado);
+  if (delta < 0 ? !podeMenos : !podeMais) return estado;
+  return { ...estado, casas: atuais + delta };
+}
+
+/** O decimal que o LCD mostra (formato de máquina): o automático ou o arredondado pelo usuário. */
+export function resultadoNaTela(estado) {
+  if (estado.casas == null || !estado.concluido || estado.erro) return estado.resultado;
+  return arredondar(estado.continuar, estado.casas) ?? estado.resultado;
 }
 
 /** Número comum do JS (resultado de √, sin...) -> formato de máquina com 10 significativos. */
@@ -174,6 +249,7 @@ export function estadoInicial() {
     expressao: "",     // o que foi digitado, com os símbolos das teclas ("1÷3+1÷6", ponto decimal)
     resultado: "0",    // número do LCD grande, em decimal no formato de máquina ("0.5")
     fracao: null,      // o mesmo resultado como fração ("1/2"), ou null se não há fração
+    casas: null,       // casas decimais escolhidas nos botões −,0 / +,0 (null = automático)
     concluido: false,  // true logo depois de "=" (a próxima tecla decide se recomeça)
     erro: false,
     continuar: "",     // resultado em forma reaproveitável numa nova conta
@@ -188,7 +264,7 @@ function ultimoNumero(expressao) {
 /** Resultado "ao vivo": mostra o número que está sendo digitado. */
 function comNumeroAoVivo(estado) {
   const numero = ultimoNumero(estado.expressao);
-  return { ...estado, resultado: numero || (estado.expressao ? estado.resultado : "0"), fracao: null };
+  return { ...estado, resultado: numero || (estado.expressao ? estado.resultado : "0"), fracao: null, casas: null };
 }
 
 export function aplicarTecla(estadoAntigo, tecla) {
@@ -202,8 +278,8 @@ export function aplicarTecla(estadoAntigo, tecla) {
   if (tecla === "=") {
     if (!estado.expressao || estado.concluido) return estado;
     const r = avaliar(estado.expressao);
-    if (r.erro) return { ...estado, resultado: "ERRO", fracao: null, erro: true, concluido: true };
-    return { ...estado, resultado: r.decimal, fracao: r.fracao, continuar: r.continuar, concluido: true };
+    if (r.erro) return { ...estado, resultado: "ERRO", fracao: null, casas: null, erro: true, concluido: true };
+    return { ...estado, resultado: r.decimal, fracao: r.fracao, casas: null, continuar: r.continuar, concluido: true };
   }
 
   // Depois de "=": operador continua a partir do resultado; qualquer outra coisa recomeça.

@@ -123,14 +123,28 @@
 /* Botão DEC/FRAC: parece um indicador do LCD, mas é clicável (ui.js troca o rótulo).
    Fica "atrás do vidro" como o resto do LCD: as scanlines e o reflexo
    (.lcd::before/::after) têm pointer-events: none, então o clique chega nele. */
-.botao-exibicao {
+.botao-exibicao,
+.botao-casas {
   min-width: 38px;
   font-size: 15px;
   line-height: 16px;
   text-align: center;
 }
-.botao-exibicao:active { transform: translateY(1px); }
-.botao-exibicao:focus-visible { outline: 1px dashed var(--lcd-texto); outline-offset: 1px; }
+.botao-exibicao:active,
+.botao-casas:active { transform: translateY(1px); }
+.botao-exibicao:focus-visible,
+.botao-casas:focus-visible { outline: 1px dashed var(--lcd-texto); outline-offset: 1px; }
+
+/* Botões de casas decimais (−,0 e +,0): ficam juntos, na ponta direita da linha de status.
+   Apagados (disabled + .ind-fraco) quando não há nada para arredondar. */
+.casas {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.botao-casas { min-width: 34px; }
+.botao-casas:disabled { cursor: default; }
+.botao-casas:disabled:active { transform: none; }
 
 .lcd-expressao {
   text-align: right;

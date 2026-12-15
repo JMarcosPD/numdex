@@ -164,7 +164,7 @@ CalcDex/
 ├── .github/workflows/pages.yml   # publica web/ no GitHub Pages (precisa ativar Pages = GitHub Actions)
 └── web/
     ├── index.html
-    ├── testes.html        # roda os casos de calculo.js no navegador (62 casos)
+    ├── testes.html        # roda os casos de calculo.js no navegador (98 casos)
     ├── teste-janela.html  # checklist do passo 1 (python app.py --teste)
     ├── vendor/math.min.js # math.js 14 (local, funciona offline)
     ├── fonts/             # VT323 + Press Start 2P (OFL)
@@ -210,6 +210,7 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 - `exibicao: 'decimal' | 'fracao'` em `config.js`. O indicador `FRAC` do `.lcd-status` vira o `<button>` **DEC/FRAC** (atalho de teclado: `F`), que fica apagado quando não há fração.
 - A expressão no LCD também mostra vírgula (internamente continua `.`). O histórico guarda as duas formas; itens antigos são recalculados na leitura.
 - Novos casos em `casos-teste.js`: vírgula, milhar, dízimas, negativos e alternância.
+- **Casas decimais (extra da Fase 1, pedido do usuário):** dois botões `−,0` e `+,0` (`.botao-casas`, em `.lcd-status`, à direita) diminuem/aumentam as casas depois da vírgula, como no Excel (`0,3333333333` → `0,33`), para facilitar copiar e colar. `estado.casas` (null = automático) só afeta a **exibição**: `continuar` segue exato, e um `=`, dígito ou operador novo volta ao automático. Arredonda "meio para cima, longe do zero" e mantém as casas pedidas (`1,00`). Ficam **apagados** (`disabled` + `.ind-fraco`) sem resultado (digitando, ERRO), em resultado inteiro, com o LCD em FRAC mostrando fração, e o `+` também quando o decimal já aparece completo (`0,5` nunca vira `0,50`). Limite: 15 casas (`MAX_CASAS`). `limitesDeCasas()`/`mudarCasas()`/`resultadoNaTela()`/`arredondar()` em `calculo.js` (puras e testadas). O histórico guarda o valor automático.
 
 **Fase 2: leveza (medir → otimizar → decidir sobre o Tauri)**
 1. Medir a linha de base: RAM (Python + processos WebView2), CPU parada (aberta/fechada/minimizada), tamanho do `.exe` e tempo de abertura.
@@ -234,7 +235,7 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 
 ## Como rodar
 - Interface (desenvolvimento): abrir `web/index.html` com a extensão **Live Server** do VS Code.
-- Testes do cálculo: abrir `web/testes.html` no Live Server (esperado: 62/62).
+- Testes do cálculo: abrir `web/testes.html` no Live Server (esperado: 98/98).
 - Abrir num navegador **de verdade** (não no painel do VS Code): a concha aberta tem 660 px e fica cortada em painéis estreitos.
 - Animações: se o Windows estiver com "Mostrar animações" desligado, tudo vira fade. Forçar: `index.html?movimento=1` ou `CFG → ANIMAÇÕES → SEMPRE`.
 - Node.js (opcional) só serve para checar JS (`node --check arquivo.js`) e rodar os casos de teste fora do navegador.
@@ -261,7 +262,7 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 - [~] 8. Build, Pages, GIF e README (feitos: build testado, README com capturas, workflow do Pages, repositório criado e enviado; faltam: ativar o Pages, GIF, licença)
 
 ### Roadmap v2 (ver seção acima)
-- [x] Fase 1. Fração ⇄ decimal com vírgula (botão DEC/FRAC no LCD + tecla F; tecla `,` na tela; histórico e última conta da v1 migrados na leitura; 62/62 casos no Node + 13 verificações de UI no Edge headless via CDP)
+- [x] Fase 1. Fração ⇄ decimal com vírgula (botão DEC/FRAC no LCD + tecla F; tecla `,` na tela; histórico e última conta da v1 migrados na leitura; 98/98 casos no Node + 13 verificações de UI no Edge headless via CDP; botões de casas decimais: ver acima, +22 verificações de UI)
 - [ ] Fase 2. Leveza: medir, motor próprio no lugar do math.js, CPU parada, PyInstaller, relatório Tauri
 - [ ] Fase 3. Modo SCI no painel esquerdo (substitui o passo 7/SCI)
 - [ ] Fase 4. Dia a dia: %, Ctrl+C/V, atalho abre pronto, milhar, memória M+ M− MR MC
