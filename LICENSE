@@ -19,11 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
--------------------------------------------------------------------------------
-Third-party components keep their own licenses:
-- web/vendor/math.min.js (math.js 14.9.1): Apache License 2.0
-  (web/vendor/mathjs-LICENSE.txt, web/vendor/mathjs-NOTICE.txt,
-  web/vendor/math.js.LICENSE.txt)
-- web/fonts/*.woff2 (VT323, Press Start 2P): SIL Open Font License 1.1
-  (web/fonts/OFL-*.txt)
