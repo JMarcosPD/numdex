@@ -14,6 +14,7 @@ export const padrao = {
   modoPainel: "HIST",      // 'HIST' | 'SCI' | 'TUTO' | 'ANIM' | 'CONFIG'
   atalho: "Ctrl+Alt+Space",
   exibicao: "decimal",     // 'decimal' | 'fracao': botão DEC/FRAC do LCD (a última escolha fica salva)
+  economiaRam: true,       // parado, pede ao WebView2 para usar menos memória (memoria.js)
 };
 
 // Chaves que só aceitam alguns valores (o tipo certo não basta: "abc" também é string).

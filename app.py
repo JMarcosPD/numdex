@@ -119,6 +119,38 @@ def focar_janela():
     form.Invoke(Action(lambda: form.Activate()))
 
 
+def definir_nivel_memoria(nivel):
+    """Pede ao WebView2 para usar menos RAM ("baixo") ou voltar ao normal ("normal").
+
+    É a API oficial da Microsoft para WebViews inativos (CoreWebView2.MemoryUsageTargetLevel):
+    o navegador devolve ao Windows a memória que não está em uso (pode ir para o arquivo de
+    paginação). A janela continua visível e o JavaScript continua rodando. Ela NÃO volta ao
+    normal sozinha: quem pediu "baixo" precisa pedir "normal" quando o app voltar a ser usado.
+    Devolve True se o pedido foi aplicado.
+    """
+    from System import Action
+    from Microsoft.Web.WebView2.Core import CoreWebView2MemoryUsageTargetLevel as Nivel
+    from webview.platforms.winforms import BrowserView
+
+    if not BrowserView.instances:
+        return False
+    form = list(BrowserView.instances.values())[0]
+    aplicado = []
+
+    def aplicar():
+        nucleo = form.webview.CoreWebView2   # None até o WebView2 terminar de iniciar
+        if nucleo is None:
+            return
+        nucleo.MemoryUsageTargetLevel = Nivel.Low if nivel == "baixo" else Nivel.Normal
+        aplicado.append(True)
+
+    try:
+        form.Invoke(Action(aplicar))   # o WebView2 só aceita chamadas da thread da interface
+    except Exception:
+        return False   # é só uma otimização (ex.: runtime do WebView2 antigo): o app segue normal
+    return bool(aplicado)
+
+
 def preparar_janela(janela, largura, modo_dev):
     """Roda uma vez, numa thread, logo depois que a janela existe."""
     ativar_transparencia()
@@ -176,6 +208,10 @@ class Api:
 
     def focar(self):
         focar_janela()
+
+    def memoria(self, nivel):
+        """'baixo' ou 'normal' (ver definir_nivel_memoria)."""
+        return definir_nivel_memoria(nivel)
 
     def redimensionar(self, largura, altura, fixo="esquerda"):
         ponto = PONTOS_FIXOS.get(fixo, PONTOS_FIXOS["esquerda"])

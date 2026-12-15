@@ -127,6 +127,13 @@ const linhasConfig = [
     alternar: () => forcarMovimento(!movimentoForcado()),
   },
   {
+    // Parado, o app pede ao WebView2 para usar menos RAM (memoria.js). Só tem efeito no desktop.
+    rotulo: "ECONOMIA DE RAM",
+    soDesktop: true,
+    valor: () => (config().economiaRam ? "SIM" : "NÃO"),
+    alternar: () => definir("economiaRam", !config().economiaRam),
+  },
+  {
     // Dois cliques de propósito: o primeiro pede confirmação (3 s), o segundo fecha o app.
     // Só existe no app de desktop: no navegador (demo) não há janela para fechar.
     rotulo: "SAIR",
@@ -168,8 +175,11 @@ function desenharConfig() {
   const titulo = criar("div", "painel-titulo");
   titulo.append(criar("span", "", "CONFIGURAÇÕES"));
 
+  // Janela de linhas (igual ao histórico): com mais linhas do que cabem, a lista "rola" com a seleção.
+  const inicio = Math.min(Math.max(0, selecao - 2), Math.max(0, linhas.length - LINHAS_VISIVEIS));
   const lista = criar("ul", "painel-lista");
-  linhas.forEach((linha, indice) => {
+  linhas.slice(inicio, inicio + LINHAS_VISIVEIS).forEach((linha, k) => {
+    const indice = inicio + k;
     const li = criar("li", indice === selecao ? "selecionado" : "");
     li.append(criar("span", "conta", linha.rotulo), criar("span", "valor", linha.valor()));
     li.addEventListener("click", async () => {

@@ -147,6 +147,20 @@ export async function sair() {
   }
 }
 
+/**
+ * Pede ao WebView2 menos memória ("baixo") ou o normal ("normal"); ver memoria.js.
+ * Devolve true se o pedido foi aplicado (false no navegador, ou se o WebView2 ainda não iniciou).
+ */
+export async function memoria(nivel) {
+  const a = api();
+  if (!a) return false;
+  try {
+    return Boolean(await a.memoria(nivel));
+  } catch {
+    return false;   // é só uma otimização: se falhar, o app segue normal
+  }
+}
+
 /** Traz a janela para a frente e dá foco a ela (depois de chamada pelo atalho global). */
 export async function focar() {
   const a = api();

@@ -1,4 +1,4 @@
-# CLAUDE.md — Numdex (nome provisório)
+NAO ACHOU: - **Próximo: Roadmap v2, Fase 2** (leveza: medir primeiro; t NAO ACHOU: **Fase 3: modo SCI no painel esquerdo** NAO ACHOU: - [~] Fase 2. Leveza: medido (ver "Fase 2: medições feitas") NAO ACHOU:         ├── aba.js         # minimizar, restaurar, hover, ar # CLAUDE.md — Numdex (nome provisório)
 
 Calculadora de desktop para Windows com visual de enciclopédia portátil retrô (estilo Pokédex da 1ª geração): uma "concha" vermelha que **abre como um livro**, com tela LCD verde, lente azul e LEDs.
 
@@ -249,7 +249,7 @@ Objetivo: app **leve** (tamanho do `.exe` e RAM/CPU), **calculadora científica*
 - Desktop: `python -m venv .venv` → `.venv\Scripts\activate` → `pip install -r requirements.txt` → `python app.py`.
 - Ver cada estado visual: `python app.py --modo=aberta` (ou `--modo=fechada`). No navegador: `index.html?modo=aberta&fundo=1`.
 - Medidas: cada face = 300×500 px; janela fechada 360×560, aberta 660×560 (margem de 30 px). `--escala` em `base.css` escala tudo (via `zoom`), mas `LARGURA_*`/`ALTURA_JANELA` em `app.py` precisam acompanhar.
-- Build: `pyinstaller --onefile --noconsole --name Numdex --icon icone.ico --add-data "web;web" --add-data "icone-barra.ico;." app.py` (gera `dist\Numdex.exe`, ~14 MB, abre em ~4,5 s: o `--onefile` extrai tudo numa pasta temporária a cada abertura). Testado: ver "Estado atual".
+- Build: `pyinstaller --onefile --noconsole --name Numdex --icon icone.ico --add-data "web;web" --add-data "icone-barra.ico;." --exclude-module setuptools --exclude-module pkg_resources --exclude-module distutils --exclude-module _distutils_hack --exclude-module pydoc --exclude-module pydoc_data --exclude-module unittest --exclude-module test app.py` (gera `dist\Numdex.exe`, ~10,7 MB, abre em ~1,7 s). Os `--exclude-module` tiram ~2,4 MB, **14 MB de RAM** e ~1 s da abertura (o setuptools/pkg_resources eram carregados na partida). **NÃO excluir `ssl`**: `webview/http.py` faz `import ssl` no topo e o app quebra na partida. Testado: 15 verificações funcionais no `.exe` (ver "Fase 2: otimização de RAM").
 
 ## Convenções
 - Nomes de variáveis, funções e comentários em **português**.

@@ -8,6 +8,7 @@ import "./movimento.js";   // primeiro: define data-reduzir antes de qualquer an
 import { abrir, fechar, modoAtual, ocupado } from "./estado.js";
 import "./ui.js";   // só precisa ser carregado: ele mesmo liga os botões da calculadora
 import "./flutuantes.js";   // telinha viva da capa (passo 5)
+import "./memoria.js";   // economia de RAM quando o app está parado
 import { minimizar, restaurar } from "./aba.js";
 import { config } from "./config.js";
 import * as janela from "./janela.js";

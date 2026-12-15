@@ -1,4 +1,4 @@
-<div align="center">
+NAO ACHOU: - [x] Botões `−,0` / `+,0` para diminuir ou aumentar as casa NAO ACHOU: Gera `dist\Numdex.exe` (~14 MB). Como o `--onefile` extrai t NAO ACHOU: pyinstaller --onefile --noconsole --name Numdex --icon icone <div align="center">
 
 # 📟 Numdex
 
@@ -162,6 +162,7 @@ CalcDex/
         ├── historico.js    # histórico (20) e última conta
         ├── painel.js       # tela da esquerda: HIST, CFG
         ├── flutuantes.js   # física dos símbolos e LED do peteleco/explosão
+        ├── memoria.js      # economia de RAM: parado, pede ao WebView2 o nível de memória "baixo"
         └── aba.js          # minimizar, restaurar, hover, arrasto e auto-minimizar
 ```
 
